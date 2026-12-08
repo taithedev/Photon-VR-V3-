@@ -1,0 +1,11 @@
+{
+  "name": "PhotonVR.V3.Editor",
+  "references": [
+    "PhotonVR.V3.Runtime",
+    "Fusion.Unity"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

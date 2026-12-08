@@ -1,0 +1,8 @@
+{
+  "name": "PhotonVR.V3.Runtime",
+  "rootNamespace": "PhotonVR.V3",
+  "references": [
+    "Fusion.Unity"
+  ],
+  "autoReferenced": true
+}

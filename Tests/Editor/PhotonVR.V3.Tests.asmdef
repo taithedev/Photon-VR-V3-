@@ -1,0 +1,13 @@
+{
+  "name": "PhotonVR.V3.Tests",
+  "references": [
+    "PhotonVR.V3.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

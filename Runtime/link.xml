@@ -1,0 +1,6 @@
+<linker>
+  <assembly fullname="PhotonVoice.Fusion" preserve="all" ignoreIfMissing="1"/>
+  <assembly fullname="PhotonVoice.Unity" preserve="all" ignoreIfMissing="1"/>
+  <assembly fullname="PhotonVoice.API" preserve="all" ignoreIfMissing="1"/>
+  <assembly fullname="PhotonRealtime" preserve="all" ignoreIfMissing="1"/>
+</linker>
