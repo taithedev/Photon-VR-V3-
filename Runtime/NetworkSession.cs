@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Fusion;
 using Fusion.Photon.Realtime;
+using Photon.Realtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace PhotonVR.V3 {

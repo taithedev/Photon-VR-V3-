@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
-using Fusion.Photon.Realtime;
+using Photon.Realtime;
 
 namespace PhotonVR.V3 {
     // Client APIs only. Never place a PlayFab developer secret in Unity.

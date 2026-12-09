@@ -7,14 +7,14 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.2.0--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.2.1--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
 ![PlayFab](https://img.shields.io/badge/Backend-PlayFab-16A34A?style=flat-square)
 ![Status](https://img.shields.io/badge/status-preview-F59E0B?style=flat-square)
 
-[**Download ZIP**](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip) · [**Setup guide**](SETUP.md) · [**Report an issue**](https://github.com/taithedev/Photon-VR-V3-/issues)
+[**Download Unity package**](https://github.com/taithedev/Photon-VR-V3-/releases) · [**Setup guide**](SETUP.md) · [**Report an issue**](https://github.com/taithedev/Photon-VR-V3-/issues)
 
 [Getting started](#-getting-started) • [EasyNetwork](#-easynetwork) • [Player & wardrobe](#-player--wardrobe) • [O S terminal](#-o-s-terminal) • [Authentication](#-authentication)
 
@@ -51,9 +51,11 @@ One modular package. Your game, your rules.
 | Photon Voice 2 | [Unity Asset Store](https://assetstore.unity.com/packages/tools/audio/photon-voice-2-130518) · [Fusion integration](https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion) |
 | PlayFab | [Developer dashboard](https://developer.playfab.com/) |
 
-Import Fusion using **Assets → Import Package → Custom Package**. Install the compatible Voice integration for your Fusion version. For Fusion 2.1, use the Voice add-on in Fusion Hub where available; for Fusion 2.0, follow the integration guide above.
+Import Fusion using **Assets → Import Package → Custom Package**. Install Fusion 2.1.x with Realtime 5, then install Voice through Fusion Hub > Addons. Do not mix Realtime 4 and 5.
 
-Third-party SDKs are not bundled with this package. The intended target is Unity 2022.3 LTS with Fusion 2.0/2.1 and compatible Voice 2; the exact version matrix is not yet verified.
+Third-party SDKs are not bundled with this package. This release targets Unity 2022.3.45f1 or a supported newer Unity version, Fusion 2.1.x and compatible Realtime 5 Voice. Fusion 2.0 is not supported by this release; actual Unity compilation remains unverified.
+
+**CS0246 or duplicate PhotonRealtime.asmdef?** See [SDK conflict recovery](SETUP.md#repairing-duplicate-photon-assemblies--cs0246).
 
 ### 02 / Add Photon VR V3
 
@@ -63,7 +65,7 @@ In Unity, open **Window → Package Manager → + → Add package from git URL**
 https://github.com/taithedev/Photon-VR-V3-.git
 ```
 
-Alternatively, [download the source ZIP](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip), extract it, then select **Add package from disk** and choose its `package.json`.
+Alternatively, [download the .unitypackage release](https://github.com/taithedev/Photon-VR-V3-/releases) and import via Assets > Import Package > Custom Package. Use only one installation method. Or [download the source ZIP](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip), extract it, then select **Add package from disk** and choose its `package.json`.
 
 ### 03 / Configure and generate
 

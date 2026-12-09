@@ -1,4 +1,9 @@
-# Photon VR V3 — Developer preview
+# Photon VR V3 — 0.2.1-preview.1
+
+- Targets Fusion 2.1.x / Realtime 5 and matching Voice.
+- Corrects AuthenticationValues namespace and adds explicit Photon.Realtime assembly reference.
+- Updates IL2CPP preservation and documents duplicate SDK cleanup.
+- Existing mixed Realtime installations must be repaired in Unity; see SETUP.md.
 
 Import the attached .unitypackage into an existing Unity project with compatible Photon Fusion 2 and Photon Voice 2 already installed. The package installs under Assets/PhotonVRV3. Do not also install the Git/UPM version: the assemblies and GUIDs overlap.
 

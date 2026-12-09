@@ -1,6 +1,6 @@
 {
   "name": "com.photonvr.v3",
-  "version": "0.2.0-preview.1",
+  "version": "0.2.1-preview.1",
   "displayName": "Photon VR V3",
   "description": "Fusion-based VR networking, PlayFab authentication and developer tools.",
   "unity": "2022.3",
@@ -12,5 +12,6 @@
   ],
   "author": {
     "name": "Photon VR V3 contributors"
-  }
+  },
+  "unityRelease": "45f1"
 }

@@ -3,8 +3,24 @@
 ## 1. Dependencies
 - [Fusion SDK download](https://doc.photonengine.com/fusion/v2/getting-started/sdk-download). Import the .unitypackage via Assets > Import Package > Custom Package.
 - Fusion 2.1: Tools > Fusion > Fusion Hub > Addons > Voice > Install; finish the Voice tab.
-- Fusion 2.0: [Voice 2 Asset Store](https://assetstore.unity.com/packages/tools/audio/photon-voice-2-130518) and [official integration guide](https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion). Follow exclusions for PUN and Chat to avoid conflicting SDKs. Match Realtime versions.
+- Use Fusion 2.1.x with Realtime 5 and the matching Voice add-on. Do not install the legacy Realtime 4/PUN Voice package. Unity 2022.3.45f1 or a supported newer Unity version is recommended.
 - Install this Git URL via Package Manager: https://github.com/taithedev/Photon-VR-V3-.git
+
+## Repairing duplicate Photon assemblies / CS0246
+
+This release targets Fusion **2.1.x** with **Realtime 5** and the matching Voice add-on. Fusion 2.0 is not supported by this release.
+
+If Unity reports both PhotonRealtime.asmdef and Photon.Realtime.asmdef in Assets/Photon/PhotonRealtime/Code, the project contains mixed Realtime generations. The SDK assembly was renamed from PhotonRealtime to Photon.Realtime in Realtime 5. Do not just rename an asmdef, as the sources and other dependencies may also be mixed.
+
+1. Back up your entire project, including Assets/Photon, Fusion NetworkProjectConfig and PhotonAppSettings. If upgrading from Fusion 2.0, follow the official migration instructions (upgrade to latest 2.0.x first).
+2. Remove the existing Photon SDK installation (Assets/Photon if it contains only Photon SDK files; preserve any custom assets and settings). Remove any separately installed conflicting Photon SDK packages from Package Manager. Do not remove unrelated project code.
+3. Import a clean Fusion 2.1.x SDK. Install matching Voice via Tools > Fusion > Fusion Hub > Addons > Voice. Do not import the older standalone Voice/PUN package on top of this stack.
+4. Restore supported settings, verify App IDs, and ensure only one Realtime SDK / asmdef remains. Allow Unity to compile.
+5. Update Photon VR V3. Use one installation method only. If you previously extracted this repository directly into Assets/Runtime, locate the old V3 scripts and asmdefs; replace them in place preserving .meta files, or move the package with Unity/its metadata before installing. Do not leave duplicate copies. Back up scenes/prefabs first.
+
+The V3 runtime now imports Photon.Realtime.AuthenticationValues and explicitly references the Photon.Realtime assembly. PhotonAppSettings remains in Fusion.Photon.Realtime. The patch cannot automatically repair a broken third-party SDK installation.
+
+Official references: [Fusion SDK downloads and upgrade](https://doc.photonengine.com/fusion/v2/getting-started/sdk-download), [Voice integration](https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion), [Realtime 5 migration](https://doc.photonengine.com/realtime/v5/getting-started/migration-v4-to-v5).
 
 ## 2. Recommended authentication
 Create separate Fusion and Voice apps at https://dashboard.photonengine.com/ and a title at https://developer.playfab.com/.
