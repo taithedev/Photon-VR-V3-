@@ -1,0 +1,44 @@
+name: Publish Unity package preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/unitypackage-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unitypackage-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify Unity archive
+        id: build
+        shell: bash
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          python3 Tools~/build_unitypackage.py
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=dist/Photon-VR-V3-$version.unitypackage" >> "$GITHUB_OUTPUT"
+          sha256sum "dist/Photon-VR-V3-$version.unitypackage" > "dist/Photon-VR-V3-$version.sha256"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          PACKAGE: ${{ steps.build.outputs.file }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published artifacts."
+            exit 0
+          fi
+          gh release create "$tag" "$PACKAGE" "dist/Photon-VR-V3-$VERSION.sha256" \
+            --target "$GITHUB_SHA" --prerelease --title "Photon VR V3 $VERSION" \
+            --notes-file Tools~/RELEASE-NOTES.md
