@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Fusion;
+using Fusion.Photon.Realtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace PhotonVR.V3 {
@@ -18,9 +19,9 @@ namespace PhotonVR.V3 {
         private readonly Dictionary<PlayerRef,NetworkObject> players=new Dictionary<PlayerRef,NetworkObject>();
         private CancellationTokenSource lifetime;
         private void Awake(){lifetime=new CancellationTokenSource();if(transform.parent==null)DontDestroyOnLoad(gameObject);}
-        public async Task JoinAsync(PlayFabSession identity,string room,GameMode mode=GameMode.Shared) {
+        public async Task JoinAsync(PlayFabSession identity,string room,GameMode mode=GameMode.Shared,bool privateRoom=false,bool? createIfMissing=null) {
             if(Busy||Runner!=null) throw new InvalidOperationException("Leave the existing session first.");
-            if(identity==null||!runnerPrefab||!playerPrefab||string.IsNullOrWhiteSpace(room)||room.Length>64)
+            if(identity==null||!runnerPrefab||!playerPrefab||(privateRoom&&string.IsNullOrWhiteSpace(room))||(room!=null&&room.Length>64))
                 throw new ArgumentException("Identity, runner, player prefab and a room name (1-64 characters) are required.");
             if(mode!=GameMode.Shared&&mode!=GameMode.Host&&mode!=GameMode.Client)
                 throw new ArgumentException("This client API supports Shared, Host and Client modes.");
@@ -28,20 +29,27 @@ namespace PhotonVR.V3 {
             var ct=lifetime.Token;
             try {
                 Status?.Invoke("Authenticating");
-                var auth=await identity.FusionAuthAsync(fusionAppId,ct);
+                var settings=PhotonAppSettings.Global.AppSettings;
+                var actualFusion=string.IsNullOrWhiteSpace(fusionAppId)?settings.AppIdFusion:fusionAppId;
+                var actualVoice=string.IsNullOrWhiteSpace(voiceAppId)?settings.AppIdVoice:voiceAppId;
+                if(!string.Equals(actualFusion,settings.AppIdFusion,StringComparison.OrdinalIgnoreCase)||
+                    (enableVoice&&!string.Equals(actualVoice,settings.AppIdVoice,StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("App IDs must match Fusion Realtime Settings.");
+                var auth=await identity.FusionAuthAsync(actualFusion,ct);
                 ct.ThrowIfCancellationRequested();
                 Runner=Instantiate(runnerPrefab);
                 Runner.ProvideInput=true;
                 var manager=Runner.GetComponent<NetworkSceneManagerDefault>();
                 if(!manager) manager=Runner.gameObject.AddComponent<NetworkSceneManagerDefault>();
-                if(enableVoice) await VoiceBridge.ConfigureAsync(Runner.gameObject,identity,voiceAppId,ct);
+                if(enableVoice) await VoiceBridge.ConfigureAsync(Runner.gameObject,identity,actualVoice,ct);
                 var index=SceneManager.GetActiveScene().buildIndex;
                 if(index<0) throw new InvalidOperationException("Add the active scene to Build Settings.");
                 var scene=new NetworkSceneInfo();
                 scene.AddSceneRef(SceneRef.FromIndex(index),LoadSceneMode.Single);
                 Status?.Invoke("Connecting");
                 var result=await Runner.StartGame(new StartGameArgs {
-                    GameMode=mode,SessionName=room.Trim(),PlayerCount=maxPlayers,
+                    GameMode=mode,SessionName=string.IsNullOrWhiteSpace(room)?null:room.Trim(),PlayerCount=maxPlayers,
+                    IsVisible=!privateRoom,IsOpen=true,EnableClientSessionCreation=createIfMissing,
                     Scene=scene,SceneManager=manager,AuthValues=auth,StartGameCancellationToken=ct
                 });
                 if(!result.Ok) throw new InvalidOperationException("Fusion connection failed: "+result.ShutdownReason);

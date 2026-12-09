@@ -15,6 +15,7 @@ namespace PhotonVR.V3.Editor {
             try{
                 player.AddComponent<NetworkObject>();player.AddComponent<NetworkTransform>();
                 var rig=player.AddComponent<VRPlayer>();
+                player.AddComponent<Wardrobe>();player.AddComponent<PlayerAppearance>();
                 var h=Child(player.transform,"Head");var l=Child(player.transform,"LeftHand");var r=Child(player.transform,"RightHand");
                 var so=new SerializedObject(rig);
                 so.FindProperty("head").objectReferenceValue=h;
@@ -41,7 +42,9 @@ namespace PhotonVR.V3.Editor {
                 config.FindProperty("runnerPrefab").objectReferenceValue=n.GetComponent<NetworkRunner>();
                 config.FindProperty("playerPrefab").objectReferenceValue=p.GetComponent<NetworkObject>();
                 config.ApplyModifiedPropertiesWithoutUndo();
+                var controller=session.AddComponent<SessionController>();
                 session.AddComponent<OSTerminal>();
+                LobbyTools.Build(session.GetComponent<NetworkSession>(),controller);
                 Selection.activeGameObject=session;
                 Debug.Log("Starter prefabs created. Configure App IDs, voice and Fusion weaving; rebuild object table.");
             }finally{UnityEngine.Object.DestroyImmediate(player);UnityEngine.Object.DestroyImmediate(runner);}

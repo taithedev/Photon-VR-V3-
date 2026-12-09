@@ -1,6 +1,6 @@
 # Photon VR V3
 
-Early preview of a reusable Unity package for VR multiplayer. Not a Unity project. Targets Unity 2022.3 LTS and Fusion 2.0.x with compatible Voice 2 SDK. No third-party SDKs are redistributed. **Not yet compiled or tested in Unity.**
+Version 0.2.0-preview.1 — early preview of a reusable Unity package for VR multiplayer. Not a Unity project. Targets Unity 2022.3 LTS and Fusion 2.0.x / 2.1.x (compatibility not yet tested) with compatible Voice 2 SDK. No third-party SDKs are redistributed. **Not yet compiled or tested in Unity.**
 
 ## Install
 1. Import Photon Fusion 2 and compatible Photon Voice 2 (including the Fusion integration) into your Unity project. Use the official SDK installation guide.
@@ -34,3 +34,6 @@ GlobalTitleState polls a developer-provided HTTPS JSON feed, separate from room 
 - Add production entitlement validation, moderation, backend authorization, rate limiting, dedicated server deployment and load tests before claiming production readiness.
 
 Official references: https://doc.photonengine.com/fusion/v2/manual/network-object and https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/authentication/playfab and https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion
+
+## Quick setup (0.2)
+See [SETUP.md](SETUP.md) for official SDK downloads, PlayFab custom authentication, wardrobe, hand tags and O S controls. The new world-space lobby generator is included; existing generated prefabs must be regenerated or updated manually. No paid entitlements are granted by the client.

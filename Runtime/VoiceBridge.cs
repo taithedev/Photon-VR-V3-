@@ -18,6 +18,7 @@ namespace PhotonVR.V3 {
             var token=await session.GetPhotonTokenAsync(voiceAppId,ct);
             Set(voice,"UseFusionAuthValues",false);
             Set(voice,"UseFusionAppSettings",true);
+            Set(voice,"UsePrimaryRecorder",false);
             var client=Get(voice,"Client");
             if(client==null) throw new InvalidOperationException("Voice client not initialized. Check SDK version and runner prefab.");
             var p=client.GetType().GetProperty("AuthValues");

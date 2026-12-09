@@ -34,6 +34,7 @@ namespace PhotonVR.V3 {
                 result.Add(child);Collect(child,result);
             }
         }
+        private void Reset(){PrepareHierarchy();}
         public override void Spawned(){
             if(nodes==null||nodes.Length>MaxChildren){Debug.LogError("Invalid EasyNetwork hierarchy.",this);return;}
             ready=true;
@@ -64,7 +65,7 @@ namespace PhotonVR.V3 {
             }
         }
         public bool RequestGrab(){
-            if(!ready||mode==InteractionMode.ServerControlled)return false;
+            if(!ready||mode==InteractionMode.ServerControlled||(mode==InteractionMode.OwnerOnly&&Owner!=Runner.LocalPlayer))return false;
             RPC_Grab();return true; // request queued; wait for IsHeldLocally
         }
         public void ReleaseGrab(){if(ready)RPC_Release();}
