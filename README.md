@@ -1,39 +1,287 @@
-# Photon VR V3
+<div align="center">
 
-Version 0.2.0-preview.1 — early preview of a reusable Unity package for VR multiplayer. Not a Unity project. Targets Unity 2022.3 LTS and Fusion 2.0.x / 2.1.x (compatibility not yet tested) with compatible Voice 2 SDK. No third-party SDKs are redistributed. **Not yet compiled or tested in Unity.**
+# PHOTON VR · V3
 
-## Install
-1. Import Photon Fusion 2 and compatible Photon Voice 2 (including the Fusion integration) into your Unity project. Use the official SDK installation guide.
-2. In Package Manager, add from Git URL: `https://github.com/taithedev/Photon-VR-V3-.git`.
-3. In Photon Realtime Settings configure your Fusion and Voice App IDs. In PlayFab Game Manager configure both Photon apps; on both Photon dashboards configure custom authentication to `https://YOUR_TITLE_ID.playfabapi.com/photon/authenticate`, and disable anonymous auth.
-4. In Fusion Network Project Config add `PhotonVR.V3.Runtime` and the Voice integration assembly to Assemblies To Weave. Apply and rebuild the object table.
-5. Select Tools > Photon VR V3 > Create Starter Prefabs. The generator creates editable player and runner prefabs in Assets/PhotonVRV3Generated, and a session object. Fill matching App IDs. Disable Voice if not installed. Configure Voice recorder transmit OFF and Use Primary Recorder OFF for per-player recording. Verify Speaker settings and microphone permission.
-6. Add a LocalVRRig component to your existing XR rig and assign head/hand transforms. Add your scene to Build Settings. Keep the session object at scene root. Add meshes and free cosmetic objects to your generated player prefab; assign any local meshes to hide.
-7. Authenticate with your existing PlayFab provider and construct PlayFabSession(titleId, playFabId, sessionTicket). For development only, LoginGuestAsync accepts a developer-supplied high-entropy custom ID. Do not treat custom ID login as secure account recovery.
-8. Call session.JoinAsync(identity, "room-name", Fusion.GameMode.Shared) from an async UI handler. Catch exceptions and show sanitized errors. Never log tickets, tokens or publish credentials.
-9. Opt in to microphone transmission via the local VRPlayer.SetMicrophone(true); expose mute controls and reporting appropriate to your game.
+**A multiplayer toolkit built for Unity VR developers.**
 
-## EasyNetwork
-Select a scene object or prefab root, then GameObject > Photon VR V3 > Prepare EasyNetwork. Or attach EasyNetwork and click Prepare hierarchy. Fusion must bake/register the object before runtime; use Runner.Spawn for runtime prefabs. Root uses NetworkTransform; up to 24 children synchronize local position, rotation, scale and active state. Nested NetworkObjects are separate. Arbitrary scripts, rigidbody simulation, material changes and component state require explicit adapters.
+Networking, spatial voice, player customization and interactive worlds.<br>
+One modular package. Your game, your rules.
 
-OwnerOnly accepts grab requests from the assigned owner (Shared state authority, or host input authority). Unowned host scene objects require developer ownership design. SharedInteraction accepts nearby players; a single holder lease prevents simultaneous grabs. ServerControlled rejects remote grabs; use SetAuthoritativePose from trusted host/server logic. Call RequestGrab, wait for IsHeldLocally, then SendPose every frame while held and ReleaseGrab on exit. Continuous pose refresh renews the lease. Shared mode is not cheat-proof; for competitive games use trusted server simulation. No authority migration recovery, rollback physics or general remote script execution yet.
+![Version](https://img.shields.io/badge/version-0.2.0--preview.1-8B5CF6?style=flat-square)
+![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
+![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
+![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
+![PlayFab](https://img.shields.io/badge/Backend-PlayFab-16A34A?style=flat-square)
+![Status](https://img.shields.io/badge/status-preview-F59E0B?style=flat-square)
 
-## VR and cosmetics
-VRPlayer replicates head/hand poses and a free cosmetic selection. The generated prefab is a customizable skeleton, not a finished avatar. Paid inventory and entitlement checks need server-side PlayFab integration; client claims must not grant items. LocalVRRig bridges any XR tracking system. VoiceBridge obtains a separate PlayFab auth token for Voice and uses Photon Voice's native room following. Verify the reflection bridge against your chosen SDK and IL2CPP build. Audio capture should remain disabled until the player explicitly opts in.
+[**Download ZIP**](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip) · [**Setup guide**](SETUP.md) · [**Report an issue**](https://github.com/taithedev/Photon-VR-V3-/issues)
 
-## O S
-Developer terminal: status, version, help and clear. Use Register(name, handler) to add local commands, and Submit(string) to connect a world-space UI or keyboard. SetVisible opens the basic debug overlay. It does not execute shell commands, arbitrary C# or privileged remote commands.
+[Getting started](#-getting-started) • [EasyNetwork](#-easynetwork) • [Player & wardrobe](#-player--wardrobe) • [O S terminal](#-o-s-terminal) • [Authentication](#-authentication)
 
-## Global
-GlobalTitleState polls a developer-provided HTTPS JSON feed, separate from room replication. It is read-only. A secure cross-room PlayFab backend, writable persistent objects and conflict resolution are not included.
+</div>
 
-## Release gate
-- Import in clean Unity projects and resolve SDK/API/assembly differences.
-- Test two peers in Shared and Host/Client modes, ownership, disconnect, late join, voice authentication, headset builds and IL2CPP stripping.
-- Run EditMode policy tests (enable package testables in project manifest).
-- Add production entitlement validation, moderation, backend authorization, rate limiting, dedicated server deployment and load tests before claiming production readiness.
+---
 
-Official references: https://doc.photonengine.com/fusion/v2/manual/network-object and https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/authentication/playfab and https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion
+> [!IMPORTANT]
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. SDK compatibility, live authentication and multiplayer behavior must be verified before shipping.
 
-## Quick setup (0.2)
-See [SETUP.md](SETUP.md) for official SDK downloads, PlayFab custom authentication, wardrobe, hand tags and O S controls. The new world-space lobby generator is included; existing generated prefabs must be regenerated or updated manually. No paid entitlements are granted by the client.
+## ✦ What's inside
+
+| System | What it does |
+| :--- | :--- |
+| **Fusion networking** | Shared sessions, host/client connection API, player spawning and room management. |
+| **PlayFab identity** | Player sign-in integration and app-specific Photon authentication tokens. |
+| **Photon Voice** | Optional voice bridge, spatial audio starter setup and microphone opt-in. |
+| **EasyNetwork** | Replicate a root object and child transforms, with configurable interaction permissions. |
+| **VR player** | Customizable network avatar with tracked head and hands, color and cosmetics. |
+| **Wardrobe** | Physical wardrobe station, item previews, seven cosmetic slots and up to 64 entries. |
+| **O S** | World-space terminal with a physical keyboard, room controls and extensible commands. |
+| **HandTag** | Configurable hand and finger interaction labels, including `FC`. |
+| **Global state** | Read-only HTTPS JSON feed for information shared across sessions. |
+| **Editor tools** | Generate starter prefabs and lobby objects directly from the Unity menu. |
+
+## ▸ Getting started
+
+### 01 / Install the SDKs
+
+| Dependency | Official resources |
+| :--- | :--- |
+| Unity 2022.3 LTS | [Unity downloads](https://unity.com/download) |
+| Photon Fusion 2 | [SDK download](https://doc.photonengine.com/fusion/v2/getting-started/sdk-download) |
+| Photon Voice 2 | [Unity Asset Store](https://assetstore.unity.com/packages/tools/audio/photon-voice-2-130518) · [Fusion integration](https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion) |
+| PlayFab | [Developer dashboard](https://developer.playfab.com/) |
+
+Import Fusion using **Assets → Import Package → Custom Package**. Install the compatible Voice integration for your Fusion version. For Fusion 2.1, use the Voice add-on in Fusion Hub where available; for Fusion 2.0, follow the integration guide above.
+
+Third-party SDKs are not bundled with this package. The intended target is Unity 2022.3 LTS with Fusion 2.0/2.1 and compatible Voice 2; the exact version matrix is not yet verified.
+
+### 02 / Add Photon VR V3
+
+In Unity, open **Window → Package Manager → + → Add package from git URL** and paste:
+
+```text
+https://github.com/taithedev/Photon-VR-V3-.git
+```
+
+Alternatively, [download the source ZIP](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip), extract it, then select **Add package from disk** and choose its `package.json`.
+
+### 03 / Configure and generate
+
+- [ ] Create your Fusion and Voice applications in the Photon dashboard.
+- [ ] Configure PlayFab custom authentication as described below.
+- [ ] Enter both App IDs in Fusion's Realtime Settings.
+- [ ] Add `PhotonVR.V3.Runtime` and the required Voice integration assembly to Fusion's **Assemblies To Weave**.
+- [ ] Run **Tools → Photon VR V3 → Create Starter Prefabs**.
+- [ ] Enter the PlayFab Title ID on `SessionController`.
+- [ ] Add `LocalVRRig` to your XR rig and assign head and hand anchors.
+- [ ] Add the scene to Build Settings, rebuild the Fusion prefab table and save your scene.
+- [ ] Configure voice components, start with transmission disabled and test player opt-in.
+
+Generated assets are placed in `Assets/PhotonVRV3Generated/`. Customize the player prefab, terminal and wardrobe for your own game.
+
+**[Open the full step-by-step setup guide →](SETUP.md)**
+
+---
+
+## ▸ Authentication
+
+**Recommended: PlayFab custom authentication for both Photon applications.**
+
+| Step | Configuration |
+| :--- | :--- |
+| 1 | Open [PlayFab Game Manager](https://developer.playfab.com/) and enable the Photon add-on for your title. |
+| 2 | Register your Photon App IDs where supported by the integration. |
+| 3 | Open the [Photon Dashboard](https://dashboard.photonengine.com/) and select your Fusion app. |
+| 4 | Under Authentication, configure a Custom Server using the URL below. |
+| 5 | Repeat for the Voice app. Disable anonymous authentication and fail-open behavior. |
+
+```text
+https://YOUR_TITLE_ID.playfabapi.com/photon/authenticate
+```
+
+Replace `YOUR_TITLE_ID` with your actual PlayFab Title ID.
+
+```mermaid
+flowchart LR
+    A["Unity / VR client"] --> B["PlayFab sign-in"]
+    B --> C["App-specific auth tokens"]
+    C --> D["Photon Fusion"]
+    C --> E["Photon Voice"]
+    D --> F["PlayFab token validation"]
+    E --> F
+```
+
+For production, pass an authenticated PlayFab session from your platform sign-in provider into `SessionController.SetIdentity`. The development guest login is for testing only.
+
+> [!CAUTION]
+> Never put PlayFab developer secret keys in Unity or publish session tickets and authentication tokens. Custom authentication verifies identity; it does not replace trusted simulation servers, entitlement checks or moderation.
+
+[PlayFab add-on documentation](https://learn.microsoft.com/en-us/xbox/playfab/live-service-management/service-gateway/add-ons/photon/quickstart) · [Fusion authentication guide](https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/authentication/playfab) · [Voice integration guide](https://doc.photonengine.com/voice/v2/getting-started/voice-for-fusion)
+
+---
+
+## ▸ EasyNetwork
+
+**One component. Configurable multiplayer interactions.**
+
+Select an object or prefab root in Unity, then choose:
+
+```text
+GameObject → Photon VR V3 → Prepare EasyNetwork
+```
+
+Or attach `EasyNetwork` and select **Prepare hierarchy** in its Inspector. Bake/register the object with Fusion before running; spawn runtime prefabs using `Runner.Spawn`.
+
+| Permission | Who controls it? | Who sees it? |
+| :--- | :--- | :--- |
+| `OwnerOnly` | Assigned owner | Session players |
+| `SharedInteraction` | Nearby players can request a grab | Session players |
+| `ServerControlled` | Trusted host/server logic | Session players |
+
+Root movement uses Fusion's NetworkTransform. Up to 24 child nodes synchronize local position, rotation, scale and active state. Nested NetworkObjects are handled separately.
+
+### Hook into your own grab system
+
+```csharp
+using PhotonVR.V3;
+using UnityEngine;
+
+public class GrabAdapter : MonoBehaviour
+{
+    [SerializeField] private EasyNetwork target;
+
+    public void BeginGrab() => target.RequestGrab();
+
+    public void MoveGrab(Transform hand)
+    {
+        if (target.IsHeldLocally)
+            target.SendPose(hand.position, hand.rotation);
+    }
+
+    public void EndGrab() => target.ReleaseGrab();
+}
+```
+
+Call `MoveGrab` repeatedly while held to keep the grab lease active. A request is not an immediate grant of authority.
+
+> Arbitrary scripts, material changes and physics simulation are not automatically replicated. Cross-room global state is currently a read-only feed, not writable object synchronization. Shared mode is not a trusted anti-cheat boundary.
+
+## ▸ Player & wardrobe
+
+The generated avatar is a customizable starting point, not a finished character model.
+
+```text
+VRPlayer
+├── NetworkObject
+├── NetworkTransform
+├── VRPlayer
+├── Wardrobe
+├── PlayerAppearance
+├── Head
+├── LeftHand
+└── RightHand
+```
+
+Add your character meshes, configure appearance renderers and assign cosmetic visuals in the Wardrobe Inspector.
+
+| Cosmetic slots | |
+| :--- | :--- |
+| Head · Face · Body | Left Hand · Right Hand |
+| Back · Badge | Up to 64 catalog entries |
+
+The wardrobe station includes **PREV**, **EQUIP** and **NEXT** physical buttons. The equipped mask replicates multiple slots to other players. Add local preview models in the same order as the catalog; keep catalog order consistent across all builds.
+
+Free cosmetics are session-only. Paid cosmetics require trusted dedicated-server entitlement validation; the backend and persistent inventory are not included.
+
+## ▸ O S terminal
+
+A customizable in-world interface for multiplayer controls.
+
+```text
+╭──────────────────────────────────────────╮
+│  O S  /  TERMINAL                        │
+│                                          │
+│  Ready for connection                    │
+│  > JOIN VR123_                           │
+│                                          │
+│  [ Q ] [ W ] [ E ] [ R ] [ T ] ...       │
+│  [ SPACE ]   [ DEL ]   [ ENTER ]         │
+╰──────────────────────────────────────────╯
+```
+
+*Conceptual layout; generated Unity keyboard uses alphabetic rows.*
+
+| Command | Action |
+| :--- | :--- |
+| `PUBLIC` | Find or join a public session |
+| `JOIN CODE` | Join/create a hidden code room |
+| `LEAVE` | Disconnect |
+| `STATUS` | Display connection status |
+| `COLOR 120 80 255` | Request a player color change |
+| `MIC ON` / `MIC OFF` | Toggle local voice transmission |
+| `HELP` | List commands |
+| `CLEAR` | Clear output |
+
+Hidden code rooms are not password-protected. Players need compatible builds and the same region.
+
+Extend the world-space terminal with `OSConsole.Register(name, handler)`. The separate `OSTerminal` component provides a developer debug overlay. Neither executes arbitrary shell commands or remote code.
+
+### HandTag / physical interactions
+
+Add `HandTag` to a **local** tracked hand or finger collider. Set its label to `FC` (or your custom label), choose the hand side, and configure the corresponding `HandButton` accepted tag. The button invokes a UnityEvent on a matching trigger.
+
+Legacy Unity tags are opt-in. Never mark remote avatar hands as local input.
+
+---
+
+## ▸ Package structure
+
+```text
+Photon-VR-V3/
+├── Runtime/
+│   ├── NetworkSession.cs
+│   ├── PlayFabSession.cs
+│   ├── VoiceBridge.cs
+│   ├── EasyNetwork.cs
+│   ├── VRPlayer.cs
+│   ├── Wardrobe.cs
+│   ├── WardrobeStation.cs
+│   ├── OSConsole.cs
+│   ├── HandTag.cs
+│   └── ... more runtime systems
+├── Editor/
+│   ├── SetupTools.cs
+│   └── LobbyTools.cs
+├── Tests/Editor/
+├── SETUP.md
+├── README.md
+└── package.json
+```
+
+## ▸ Release status
+
+| Area | Current status |
+| :--- | :--- |
+| Core package, editor generators, networking and lobby systems | Source implemented |
+| Interaction policy and hand tag tests | Test cases included; not run in Unity |
+| SDK import, Fusion weaving, two-client testing and headset builds | Not yet verified |
+| Dedicated server hosting and trusted inventory validation | Not included |
+| Persistent wardrobe, writable global objects and production moderation | Not included |
+
+Before shipping, verify Unity compilation, public/hidden room joins, authentication rejection, authority, late join, reconnect behavior, hand interactions, voice privacy and IL2CPP headset builds.
+
+For bugs, [open an issue](https://github.com/taithedev/Photon-VR-V3-/issues) with your Unity, Fusion and Voice versions, platform, reproduction steps and sanitized logs. Do not include credentials.
+
+---
+
+<div align="center">
+
+**PHOTON VR · V3**
+
+Build multiplayer worlds your way.
+
+[Download](https://github.com/taithedev/Photon-VR-V3-/archive/refs/heads/main.zip) · [Documentation](SETUP.md) · [GitHub](https://github.com/taithedev/Photon-VR-V3-)
+
+<sub>Independent developer package using Photon and PlayFab SDKs. Not an official Photon or Microsoft product.</sub>
+
+</div>
