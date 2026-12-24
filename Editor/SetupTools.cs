@@ -91,6 +91,7 @@ namespace PhotonVR.V3.Editor {
                 config.FindProperty("enableVoice").boolValue=false;
                 config.ApplyModifiedPropertiesWithoutUndo();
                 var controller=session.AddComponent<SessionController>();
+                session.AddComponent<PlayFabLogin>();
                 EnsureLocalRig(session.GetComponent<NetworkSession>());
                 session.AddComponent<RuntimeDeveloperPanel>();
                 PhotonVRProjectSettings.instance.Apply(session.GetComponent<NetworkSession>(),controller);
@@ -104,6 +105,29 @@ namespace PhotonVR.V3.Editor {
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(session.scene);
                 Debug.Log("Starter prefabs created. Configure Fusion App ID and PlayFab identity; rebuild the Fusion prefab table. Voice is optional and disabled initially.");
             }finally{UnityEngine.Object.DestroyImmediate(player);UnityEngine.Object.DestroyImmediate(runner);}
+        }
+        [MenuItem("Tools/Photon VR V3/Create Manager Only (Own Rig)")]
+        public static void CreateManagerOnly(){
+            if(EditorApplication.isPlaying)return;
+            var existing=UnityEngine.Object.FindObjectOfType<NetworkSession>();
+            if(existing){Selection.activeGameObject=existing.gameObject;EnsureLocalRig(existing);CustomAvatarTools.Open();return;}
+            const string dir="Assets/PhotonVRV3Generated";
+            if(!AssetDatabase.IsValidFolder(dir))AssetDatabase.CreateFolder("Assets","PhotonVRV3Generated");
+            var runner=new GameObject("NetworkRunner");
+            try{
+                runner.AddComponent<NetworkRunner>();runner.AddComponent<NetworkSceneManagerDefault>();
+                AddType(runner,"FusionVoiceClient");
+                var runnerPath=AssetDatabase.GenerateUniqueAssetPath(dir+"/NetworkRunner.prefab");
+                var prefab=PrefabUtility.SaveAsPrefabAsset(runner,runnerPath);
+                var root=new GameObject("Photon VR V3");Undo.RegisterCreatedObjectUndo(root,"Create manager only");
+                var session=root.AddComponent<NetworkSession>();
+                var ctl=root.AddComponent<SessionController>();
+                root.AddComponent<PlayFabLogin>();root.AddComponent<RuntimeDeveloperPanel>();
+                var config=new SerializedObject(session);config.FindProperty("runnerPrefab").objectReferenceValue=prefab.GetComponent<NetworkRunner>();config.ApplyModifiedPropertiesWithoutUndo();
+                PhotonVRProjectSettings.instance.Apply(session,ctl);EnsureLocalRig(session);
+                Selection.activeGameObject=root;UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
+                CustomAvatarTools.Open();
+            }finally{UnityEngine.Object.DestroyImmediate(runner);}
         }
         public static LocalVRRig EnsureLocalRig(NetworkSession session){
             if(!session||EditorApplication.isPlaying)return null;
@@ -144,7 +168,7 @@ namespace PhotonVR.V3.Editor {
             return visual;
         }
         private static Transform Child(Transform root,string name){var g=new GameObject(name);g.transform.SetParent(root,false);return g.transform;}
-        private static Component AddType(GameObject root,string name){
+        internal static Component AddType(GameObject root,string name){
             var type=AppDomain.CurrentDomain.GetAssemblies().SelectMany(a=>{
                 try{return a.GetTypes();}catch(System.Reflection.ReflectionTypeLoadException e){return e.Types.Where(t=>t!=null).ToArray();}
             }).FirstOrDefault(t=>t.Name==name&&typeof(Component).IsAssignableFrom(t)&&t.Namespace!=null&&t.Namespace.StartsWith("Photon.Voice",StringComparison.Ordinal));

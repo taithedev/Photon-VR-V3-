@@ -74,6 +74,7 @@ namespace PhotonVR.V3 {
                     break;
                 case 2:
                     GUILayout.Label(controller.SignedIn?"Signed in":"Not signed in");
+                    GUILayout.Label(controller.AuthStatus);
                     if(tools.CanConnect&&controller.DevelopmentLoginAllowed&&!controller.SignedIn&&GUILayout.Button("Development guest sign-in"))_=tools.SignIn();
                     GUILayout.Label("Voice configured: "+session.VoiceEnabled);
                     GUILayout.Label("Voice available: "+session.VoiceAvailable);

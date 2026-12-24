@@ -11,6 +11,7 @@ namespace PhotonVR.V3 {
         [SerializeField] private string titleId;
         [SerializeField] private RoomQueueProfile defaultQueue;
         [SerializeField] private bool allowDevelopmentGuest;
+        [SerializeField] private bool adoptExistingSdkLogin=true;
         [SerializeField] private string developmentGuestProfile="default";
         private PlayFabSession identity;
         private NetworkSession session;
@@ -20,6 +21,40 @@ namespace PhotonVR.V3 {
         private NetworkSession Session => session ? session : (session = GetComponent<NetworkSession>());
         public bool Busy => busy || disconnecting || (session && session.Busy);
         public bool SignedIn => identity != null;
+        public string TitleId=>titleId?.Trim();
+        public bool ExternalLoginPending {get;internal set;}
+        public string AuthStatus{get;private set;}="Waiting for a player login.";
+        private bool identityFromSdk;
+        private float nextSdkCheck;
+        public bool TryAdoptExistingSdkLogin(){
+            if(destroyed||Busy||ExternalLoginPending||SignedIn||!adoptExistingSdkLogin)return SignedIn;
+            return AdoptSdk();
+        }
+        private bool AdoptSdk(){
+            if(!adoptExistingSdkLogin)return false;
+            if(!PlayFabSdkIdentitySource.TryRead(TitleId,out var sdk,out var status)){AuthStatus=status;return false;}
+            if(identityFromSdk&&identity!=null&&!string.Equals(identity.PlayerId,sdk.PlayerId,StringComparison.Ordinal)){
+                AuthStatus="PlayFab account changed. Leave the room and sign in again.";return false;
+            }
+            if(identity==null)Session.ForgetLastRoom();
+            identity=sdk;identityFromSdk=true;AuthStatus=status;SetState("Signed in");return true;
+        }
+        public void SetLoginStatus(string status){if(!SignedIn&&!Busy&&!destroyed){AuthStatus=status;SetState(status);}}
+        public async Task ClearIdentityAsync(){
+            await DisconnectAsync();identity=null;identityFromSdk=false;Session.ForgetLastRoom();
+            AuthStatus="Signed out; waiting for player login.";SetState(AuthStatus);
+        }
+        private void Update(){
+            if(destroyed||Busy||ExternalLoginPending||Time.unscaledTime<nextSdkCheck||!adoptExistingSdkLogin)return;
+            nextSdkCheck=Time.unscaledTime+2;
+            if(identityFromSdk){
+                if(PlayFabSdkIdentitySource.TryRead(TitleId,out var sdk,out var status)&&string.Equals(identity?.PlayerId,sdk.PlayerId,StringComparison.Ordinal)){
+                    identity=sdk;AuthStatus=status;return;
+                }
+                _=ClearIdentityAsync();return;
+            }
+            if(identity==null)TryAdoptExistingSdkLogin();
+        }
         public bool DevelopmentLoginAllowed => allowDevelopmentGuest && Debug.isDebugBuild;
         public string DevelopmentGuestProfile => developmentGuestProfile;
         public void SetDevelopmentGuestProfile(string profile) {
@@ -31,7 +66,7 @@ namespace PhotonVR.V3 {
             if (Busy || destroyed) throw new InvalidOperationException("Wait for the current operation.");
             Session.SetCapacity(count);
         }
-        public string State { get; private set; } = "Sign in to connect";
+        public string State { get; private set; } = "Waiting for PlayFab player login";
         public event Action<string> StateChanged;
 
         private void Awake() { Session.Status += SetState; }
@@ -47,14 +82,23 @@ namespace PhotonVR.V3 {
 
         public void SetIdentity(PlayFabSession value) {
             if (Busy || Session.Connected) throw new InvalidOperationException("Leave the session before changing identity.");
-            identity = value ?? throw new ArgumentNullException(nameof(value));
+            if(value==null)throw new ArgumentNullException(nameof(value));
+            if(!string.IsNullOrEmpty(TitleId)&&!string.Equals(TitleId,value.TitleId,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("PlayFab login title does not match SessionController.");
+            identity=value;identityFromSdk=false;AuthStatus="Player login received.";
             Session.ForgetLastRoom();
             SetState("Signed in");
         }
 
         private async Task<bool> EnsureIdentityAsync(CancellationToken ct) {
-            if (identity != null) return true;
-            if (!allowDevelopmentGuest || !Debug.isDebugBuild) { SetState("Sign in required"); return false; }
+            if(identityFromSdk){
+                if(!PlayFabSdkIdentitySource.TryRead(TitleId,out var sdk,out var status)||!string.Equals(identity?.PlayerId,sdk.PlayerId,StringComparison.Ordinal)){
+                    identity=null;identityFromSdk=false;AuthStatus=status;SetState("PlayFab login changed or expired. Sign in again.");return false;
+                }
+                identity=sdk;return true;
+            }
+            if(identity!=null)return true;
+            if(AdoptSdk())return true;
+            if (!allowDevelopmentGuest || !Debug.isDebugBuild) {SetState("Waiting for PlayFabLogin or your game login. Title/App IDs alone do not sign players in."); return false;}
             SetState("Signing in");
             string profile=RoomPolicy.NormalizeGuestProfile(developmentGuestProfile);
             // Preserve earlier default guest identity while allowing separate test accounts.
@@ -67,13 +111,13 @@ namespace PhotonVR.V3 {
             }
             var signedIn = await PlayFabSession.LoginGuestAsync(titleId,id,ct);
             ct.ThrowIfCancellationRequested();
-            identity = signedIn;
+            identity = signedIn;identityFromSdk=false;AuthStatus="Development guest ready.";
             SetState("Signed in");
             return true;
         }
 
         public async Task<bool> DevelopmentLoginAsync() {
-            if (Busy || destroyed) return false;
+            if (Busy || destroyed || ExternalLoginPending) return false;
             if (!allowDevelopmentGuest || !Debug.isDebugBuild) return false;
             busy = true;
             var ctSource = new CancellationTokenSource();
@@ -118,6 +162,7 @@ namespace PhotonVR.V3 {
 
         private Task BeginConnection(string room, bool hidden, bool create, bool exact,string queue=null,int? capacity=null) {
             if (Busy || destroyed) return Task.CompletedTask;
+            if(ExternalLoginPending){SetState("PlayFab login in progress; wait for player authentication.");return Task.CompletedTask;}
             string normalized;
             try {
                 // Validate before leaving a perfectly good current room.

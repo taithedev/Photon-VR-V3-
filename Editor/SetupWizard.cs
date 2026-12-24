@@ -20,6 +20,7 @@ namespace PhotonVR.V3.Editor {
             try{
                 EditorGUILayout.LabelField("01 / Create",EditorStyles.boldLabel);
                 using(new EditorGUI.DisabledScope(EditorApplication.isPlaying)){
+                    if(GUILayout.Button("Create manager only (my own Gorilla rig/avatar)"))SetupTools.CreateManagerOnly();
                     if(GUILayout.Button("Create starter prefabs in current scene"))SetupTools.Generate();
                     if(GUILayout.Button("Create separate multiplayer demo"))DemoSceneBuilder.Create();
                 }
@@ -33,6 +34,7 @@ namespace PhotonVR.V3.Editor {
                         var s=new SerializedObject(controller);
                         s.Update();
                         EditorGUILayout.PropertyField(s.FindProperty("titleId"),new GUIContent("PlayFab Title ID"));
+                        EditorGUILayout.PropertyField(s.FindProperty("adoptExistingSdkLogin"));
                         EditorGUILayout.PropertyField(s.FindProperty("allowDevelopmentGuest"),new GUIContent("Allow dev guest (test only)"));
                         EditorGUILayout.PropertyField(s.FindProperty("developmentGuestProfile"),new GUIContent("Development guest profile"));
                         s.ApplyModifiedProperties();

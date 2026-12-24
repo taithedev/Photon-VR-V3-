@@ -20,6 +20,9 @@
     <Compile Include="../../Runtime/DeveloperTools.cs" Link="DeveloperTools.cs" />
     <Compile Include="../../Runtime/RoomPolicy.cs" Link="RoomPolicy.cs" />
     <Compile Include="../../Runtime/NetworkSession.cs" Link="NetworkSession.cs" />
+    <Compile Include="../../Runtime/PlayFabSdkIdentitySource.cs" Link="PlayFabSdkIdentitySource.cs" />
+    <Compile Include="../../Runtime/PlayFabErrorPolicy.cs" Link="PlayFabErrorPolicy.cs" />
+    <Compile Include="../../Runtime/PlayFabLogin.cs" Link="PlayFabLogin.cs" />
     <Compile Include="../../Runtime/SessionController.cs" Link="SessionController.cs" />
     <Compile Include="../../Runtime/VoiceBridge.cs" Link="VoiceBridge.cs" />
   </ItemGroup>

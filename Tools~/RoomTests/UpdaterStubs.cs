@@ -7,13 +7,15 @@ using System.Text;
 using System.Text.Json;
 using System.Reflection;
 namespace UnityEngine {
+    public enum RuntimePlatform {WindowsPlayer,Android}
+    public static class SystemInfo {public static string deviceUniqueIdentifier="device-fixture",unsupportedIdentifier="unsupported";}
     public static class Application {
-        public static bool isBatchMode;
+        public static bool isBatchMode;public static RuntimePlatform platform;
         public static string dataPath;
         public static void OpenURL(string url){}
     }
     public static class GUILayout {
-        public static bool Button(string title)=>false; public static int Toolbar(int current,string[] labels)=>current;
+        public static bool Button(string title)=>false;public static void BeginArea(Rect r,object style){} public static void EndArea(){} public static string PasswordField(string p,char c,int max)=>p; public static int Toolbar(int current,string[] labels)=>current;
         public static Vector2 BeginScrollView(Vector2 scroll)=>scroll; public static void EndScrollView(){}
         public static void Label(string title){} public static string TextField(string value,int max)=>value;
         public static float HorizontalSlider(float value,float min,float max)=>value;

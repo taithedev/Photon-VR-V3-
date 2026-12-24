@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.8.0--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.0--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,7 +23,7 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (119 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (131 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
@@ -321,3 +321,7 @@ Install the official Git package through Unity Package Manager to enable automat
 ## Gorilla Locomotion compatibility
 
 Select the scene **Photon VR V3** manager and open the Network Session hardware tracking section. Drag the camera and controller transforms into the slots or use Auto-find; the package detects the original GorillaLocomotion.Player public anchor layout without embedding any locomotion code. Play Mode includes a draggable **Developer tools** window (F9 with legacy input). [Setup steps](SETUP.md#11-gorilla-locomotion--draggable-dev-tools-08-preview).
+
+## Public player login and custom avatar
+
+Use **Tools > Photon VR V3 > Create Manager Only (Own Rig)** or select your existing scene manager. Set the PlayFab Title ID, add/use PlayFabLogin, and assign your own network avatar prefab. The Android client login uses the official PlayFab API and can join the public room only after authentication. New titles may reject client-side anonymous account creation; use verified platform/account login where required. [Public APK and custom avatar setup](SETUP.md#12-public-apk-login--your-own-avatar-09-preview).

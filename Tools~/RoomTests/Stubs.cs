@@ -42,7 +42,7 @@ namespace UnityEngine {
     public class MonoBehaviour:Behaviour {}
     public class Transform:Component { public Transform parent; public new string name=>gameObject.name; public bool IsChildOf(Transform root){for(var t=this;t!=null;t=t.parent)if(t==root)return true;return false;} public Vector3 position,eulerAngles; public Quaternion rotation=Quaternion.identity; public void SetPositionAndRotation(Vector3 p,Quaternion q){position=p;rotation=q;} }
     public class GameObject:Object {
-        public static List<GameObject> All=new(); public readonly List<Component> Components=new(); public bool activeSelf=true;public bool activeInHierarchy=>activeSelf&&(transform.parent==null||transform.parent.gameObject.activeInHierarchy); public void SetActive(bool b){activeSelf=b;}
+        public static List<GameObject> All=new(); public UnityEngine.SceneManagement.Scene scene;public readonly List<Component> Components=new(); public bool activeSelf=true;public bool activeInHierarchy=>activeSelf&&(transform.parent==null||transform.parent.gameObject.activeInHierarchy); public void SetActive(bool b){activeSelf=b;}
         public Transform transform {get;}
         public GameObject(){transform=new Transform{gameObject=this};Components.Add(transform);All.Add(this);name="GameObject";}
         public T AddComponent<T>() where T:Component,new(){var c=new T{gameObject=this};Components.Add(c);return c;}
@@ -70,7 +70,7 @@ namespace UnityEngine {
     public record struct Vector2(float x,float y);
     public record struct Rect(float x,float y,float width,float height);
     public static class Screen {public static int width=800,height=600;}
-    public static class GUI {public static bool enabled=true;public static bool Button(Rect r,string label)=>false;public static Rect Window(int id,Rect r,Action<int> callback,string title){callback(id);return r;}public static void DragWindow(Rect r){}}
+    public class GUISkin {public object box;} public static class GUI {public static GUISkin skin=new();public static bool enabled=true;public static bool Button(Rect r,string label)=>false;public static Rect Window(int id,Rect r,Action<int> callback,string title){callback(id);return r;}public static void DragWindow(Rect r){}}
     public class TextMesh:Component {public string text;public bool richText;}
     public class AudioSource:Component {public bool mute;}
 
@@ -85,8 +85,8 @@ namespace UnityEngine {
 namespace UnityEngine.Events {public class UnityEvent {public event System.Action Listeners;public void Invoke()=>Listeners?.Invoke();public void AddListener(System.Action a)=>Listeners+=a;}}
 namespace UnityEngine.SceneManagement {
     public enum LoadSceneMode{Single}
-    public struct Scene {public int buildIndex;public bool isDirty;}
-    public static class SceneManager{public static int BuildIndex=0; public static bool Dirty; public static int sceneCount=>1;public static Scene GetSceneAt(int i)=>new Scene{buildIndex=BuildIndex,isDirty=Dirty};public static Scene GetActiveScene()=>GetSceneAt(0);}
+    public struct Scene {public int buildIndex;public bool isDirty,valid;public bool IsValid()=>valid;}
+    public static class SceneManager{public static int BuildIndex=0; public static bool Dirty; public static int sceneCount=>1;public static Scene GetSceneAt(int i)=>new Scene{buildIndex=BuildIndex,isDirty=Dirty,valid=true};public static Scene GetActiveScene()=>GetSceneAt(0);}
 }
 namespace Fusion.Photon.Realtime {
     public class PhotonAppSettings : UnityEngine.Object {
@@ -101,6 +101,8 @@ namespace Fusion {
     using UnityEngine;
     using UnityEngine.SceneManagement;
     public enum GameMode {Shared,Host,Client,Server}
+    public enum NetworkSpawnStatus {Spawned,Queued,FailedToLoadPrefabSynchronously}
+    public enum NetworkSpawnFlags {None,SharedModeStateAuthLocalPlayer}
     public enum ShutdownReason {Ok,GameNotFound,Error}
     public readonly record struct PlayerRef(int Value){public static PlayerRef None=>default;}
     public struct SceneRef {public static SceneRef FromIndex(int index)=>default;}
@@ -138,7 +140,7 @@ namespace Fusion {
         public static NetworkRunner Latest;
         public static StartGameArgs LastArgs;
         public static int ShutdownCalls, SpawnCalls;
-        public static bool FailSpawn;
+        public static bool FailSpawn;public static PlayerRef? LastInputAuthority;public static NetworkSpawnFlags LastFlags;
         public SessionInfo SessionInfo=new();
         public bool IsRunning,IsStarting,IsShutdown,ProvideInput; public float DeltaTime=1f/60;public int Tick;
         public bool CanSpawn=>IsRunning;
@@ -162,6 +164,11 @@ namespace Fusion {
         }
         public Task Shutdown(){ShutdownCalls++;IsRunning=false;IsShutdown=true;return Task.CompletedTask;}
         public bool TryGetPlayerObject(PlayerRef p,out NetworkObject o)=>objects.TryGetValue(p,out o);
+        public NetworkSpawnStatus TrySpawn(NetworkObject prefab,out NetworkObject obj,Vector3? p,Quaternion? q,PlayerRef? authority,object callback,NetworkSpawnFlags flags){
+            LastInputAuthority=authority;LastFlags=flags;
+            if(FailSpawn){obj=null;return NetworkSpawnStatus.FailedToLoadPrefabSynchronously;}
+            obj=Spawn(prefab,p??default,q??default,authority??LocalPlayer);return NetworkSpawnStatus.Spawned;
+        }
         public NetworkObject Spawn(NetworkObject prefab,Vector3 p,Quaternion q,PlayerRef player){
             SpawnCalls++;
             if(FailSpawn)throw new InvalidOperationException("fixture missing prefab");
@@ -173,10 +180,12 @@ namespace Fusion {
 }
 namespace PhotonVR.V3 {
     public class PlayFabSession {
-        public string PlayerId="fixture-user";
+        public string PlayerId="fixture-user";public string TitleId="fixture";public PlayFabSession(){}public PlayFabSession(string title,string player,string ticket){TitleId=title;PlayerId=player;}
         public static Func<CancellationToken,Task<PlayFabSession>> LoginHook; public static string LastGuestId;
         public static Func<CancellationToken,Task<object>> AuthHook;
         public static Task<PlayFabSession> LoginGuestAsync(string title,string id,CancellationToken ct=default){LastGuestId=id;return LoginHook?.Invoke(ct)??Task.FromResult(new PlayFabSession());}
+        public static Task<PlayFabSession> LoginAndroidAsync(string title,string id,bool create,CancellationToken ct=default)=>Task.FromResult(new PlayFabSession(title,"android-player","fixture"));
+        public static Task<PlayFabSession> LoginAccountAsync(string title,string name,string password,bool register,CancellationToken ct=default)=>Task.FromResult(new PlayFabSession(title,"account-player","fixture"));
         public Task<object> FusionAuthAsync(string app,CancellationToken ct=default)=>AuthHook?.Invoke(ct)??Task.FromResult<object>(new object());
         public Task<string> GetPhotonTokenAsync(string app,CancellationToken ct=default)=>Task.FromResult("fixture-token");
     }

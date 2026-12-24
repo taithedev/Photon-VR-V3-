@@ -51,7 +51,7 @@ namespace PhotonVR.V3.Editor {
                 var importer=AssetImporter.GetAtPath(path) as MonoImporter;
                 if(importer&&importer.GetIcon()==icon)linked++;else missing++;
             }
-            string message=linked+" linked component icons; "+missing+" missing icon imports. Expected 21 components.";
+            string message=linked+" linked component icons; "+missing+" missing icon imports. Expected 22 components.";
             if(missing>0&&runtime.StartsWith("Assets/",System.StringComparison.Ordinal)&&
                EditorUtility.DisplayDialog("Photon VR",message+" Repair only Photon VR package script icons? This can trigger a script reimport.","Repair","Cancel")){
                 EditorApplication.delayCall+=()=>RepairIcons(runtime);

@@ -3,4 +3,8 @@
   <assembly fullname="PhotonVoice.Unity" preserve="all" ignoreIfMissing="1"/>
   <assembly fullname="PhotonVoice.API" preserve="all" ignoreIfMissing="1"/>
   <assembly fullname="Photon.Realtime" preserve="all" ignoreIfMissing="1"/>
+  <assembly fullname="PlayFab" ignoreIfMissing="1">
+    <type fullname="PlayFab.PlayFabSettings" preserve="all"/>
+    <type fullname="PlayFab.PlayFabAuthenticationContext" preserve="all"/>
+  </assembly>
 </linker>

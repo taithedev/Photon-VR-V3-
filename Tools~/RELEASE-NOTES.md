@@ -1,6 +1,7 @@
-## 0.8.0 preview — Gorilla Locomotion bridge & movable developer tools
-- Fixed Unity SessionController lifecycle error: parameterized Start renamed BeginConnection.
-- PUN-style local hardware rig fields in the scene manager, read-only automatic binding for original GorillaLocomotion.Player and scoped XR Origins, manual overrides, optional collision followers, late-binding fallback and ambiguity/remote guards.
-- Draggable five-page in-game IMGUI developer panel in development builds (top-right toggle, F9 with legacy input); screen bounds and existing Dear ImGui preserved.
-- 22 original icons / 21 Inspector bindings, prior updater, 10-player default, queues, rig, demo, triggers and tooling preserved.
-- 119 offline checks passed against SDK/Unity test doubles. Actual Unity import, XR, movement, live Photon networking, Voice and GUI rendering remain unverified.
+## 0.9.0 preview — public login and custom avatar
+- PlayFabLogin component: Android client device login when permitted by the title, existing official Unity SDK session adoption, explicit player account login and registration methods and public-room auto-join after authentication.
+- Clear PlayFab error codes without exposing tickets or credentials. Production release never uses the development-only guest fallback. New-title anonymous account creation restrictions remain enforced.
+- Create Manager Only and Use My Avatar Prefab tools: keep the scene Gorilla rig, assign custom visual prefab or make a separate networked copy, map anchors and rebuild Fusion object table.
+- More precise spawn failure diagnostics using Fusion 2.1.4 TrySpawn and Shared local state authority; failed registration cleanup and guard against duplicate queued spawns.
+- 23 icons / 22 component inspectors, draggable developer tools, automatic updater and 10-player defaults retained.
+- 131 offline SDK/editor/authentication checks passed. Live PlayFab title configuration, public account creation, actual Unity compilation, object table baking, Voice, APK/headset and cloud multiplayer remain unverified.

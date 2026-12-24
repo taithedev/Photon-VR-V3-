@@ -16,6 +16,7 @@ namespace PhotonVR.V3 {
         [SerializeField] private bool persistAcrossScenes = true;
         [SerializeField] private bool autoCreateLocalRig = true;
         [SerializeField] private bool autoCreateDeveloperPanel = true;
+        [SerializeField] private bool autoCreatePlayFabLogin = true;
         [SerializeField, Range(0,RoomPolicy.MaxCapacity)] private int maxPlayers = PhotonVRVersion.DefaultRoomCapacity;
         [SerializeField, Range(15,120)] private int connectTimeoutSeconds = 60;
         [SerializeField] private Transform spawnPoint;
@@ -64,6 +65,7 @@ namespace PhotonVR.V3 {
             if(autoCreateLocalRig&&FindObjectsOfType<LocalVRRig>().Length==0){
                 var link=gameObject.AddComponent<LocalVRRig>();link.MarkManagerFallback();
             }
+            if(autoCreatePlayFabLogin&&GetComponent<SessionController>()&&!GetComponent<PlayFabLogin>())gameObject.AddComponent<PlayFabLogin>();
             if(Debug.isDebugBuild&&autoCreateDeveloperPanel&&GetComponent<SessionController>()&&!GetComponent<RuntimeDeveloperPanel>())gameObject.AddComponent<RuntimeDeveloperPanel>();
         }
 
@@ -81,6 +83,8 @@ namespace PhotonVR.V3 {
         public void ValidateConfiguration() {
             if (!runnerPrefab || !playerPrefab)
                 throw new InvalidOperationException("Assign runner and network player prefabs in NetworkSession.");
+            if(playerPrefab.gameObject.scene.IsValid())throw new InvalidOperationException("Player Prefab must be a Project prefab asset, not the local scene Gorilla rig.");
+            if(runnerPrefab.gameObject.scene.IsValid())throw new InvalidOperationException("Runner Prefab must be a Project prefab asset.");
             RoomPolicy.ValidatePlayerCount(maxPlayers);
             var index = SceneManager.GetActiveScene().buildIndex;
             if (index < 0) throw new InvalidOperationException("Add the active scene to Build Settings.");
@@ -268,19 +272,36 @@ namespace PhotonVR.V3 {
                 if (!runner.IsServer && !(runner.GameMode == GameMode.Shared && p == runner.LocalPlayer)) continue;
                 if (players.ContainsKey(p)) continue;
                 if (runner.TryGetPlayerObject(p,out var existing) && existing) { players[p] = existing; continue; }
+                NetworkObject obj=null;
                 try {
-                    var obj = runner.Spawn(playerPrefab, spawnPoint ? spawnPoint.position : Vector3.zero,
-                                          spawnPoint ? spawnPoint.rotation : Quaternion.identity, p);
-                    if (!obj) throw new InvalidOperationException("Prefab spawn returned no object.");
+                    bool shared=runner.GameMode==GameMode.Shared;
+                    var spawnStatus=runner.TrySpawn(playerPrefab,out obj,spawnPoint?spawnPoint.position:Vector3.zero,
+                        spawnPoint?spawnPoint.rotation:Quaternion.identity,shared?(PlayerRef?)null:p,null,
+                        shared?NetworkSpawnFlags.SharedModeStateAuthLocalPlayer:default);
+                    if(spawnStatus==NetworkSpawnStatus.Queued){
+                        // Do not queue duplicate player objects. Require a synchronous, registered player prefab.
+                        nextSpawnRetry=float.PositiveInfinity;
+                        Report("Player prefab queued. Use a regular registered prefab; leave and rejoin after fixing the prefab table.");
+                        break;
+                    }
+                    if(spawnStatus!=NetworkSpawnStatus.Spawned||!obj)
+                        throw new InvalidOperationException("Fusion spawn: "+spawnStatus);
                     runner.SetPlayerObject(p,obj);
-                    players[p] = obj;
-                    reportedSpawnError = false;
+                    players[p]=obj;
+                    reportedSpawnError=false;
+                    Report("Connected: "+RoomName+" ("+Region+")");
                 } catch (Exception e) {
-                    nextSpawnRetry = Time.unscaledTime + 2f;
-                    if (!reportedSpawnError) {
-                        reportedSpawnError = true;
-                        Report("Player spawn failed. Rebuild Fusion's prefab table and check the player prefab.");
-                        Debug.LogWarning("Photon VR spawn failed: " + e.GetType().Name);
+                    if(obj){
+                        try{if(obj.HasStateAuthority)runner.Despawn(obj);else nextSpawnRetry=float.PositiveInfinity;}
+                        catch{nextSpawnRetry=float.PositiveInfinity;}
+                    }
+                    if(!float.IsPositiveInfinity(nextSpawnRetry))nextSpawnRetry=Time.unscaledTime+2f;
+                    if(!reportedSpawnError){
+                        reportedSpawnError=true;
+                        string reason=e.Message;
+                        if(reason==null||reason.Length>160)reason=e.GetType().Name;
+                        Report("Player spawn failed: "+reason+". Assign a registered NetworkObject avatar prefab; rebuild Fusion prefab table.");
+                        Debug.LogWarning("Photon VR spawn failed: "+reason);
                     }
                     break;
                 }

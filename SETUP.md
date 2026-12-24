@@ -99,7 +99,7 @@ References: [Fusion VR Shared sample](https://doc.photonengine.com/fusion/v2/tec
 In Unity **Window > Package Manager > + > Add package from git URL**, install:
 
 ```text
-https://github.com/taithedev/Photon-VR-V3-.git#v0.8.0-preview.1
+https://github.com/taithedev/Photon-VR-V3-.git#v0.9.0-preview.1
 ```
 
 Use only one installation method. If you already imported the .unitypackage into Assets/PhotonVRV3, back up your project and any edited scripts; remove or migrate only the old package scripts before switching to Git. Preserve Assets/PhotonVRV3Generated, your own scenes, prefabs, settings and other SDKs. Do not install a second copy alongside the imported one.
@@ -149,3 +149,23 @@ Fixes Unity reporting `Script error (SessionController): Start() can not take pa
 [Original Gorilla Locomotion public Player layout](https://github.com/Another-Axiom/GorillaLocomotion/blob/main/Player.cs) · [Unity XR scene setup](https://docs.unity3d.com/2022.3/Documentation/Manual/xr-scene-setup.html).
 
 119 offline checks cover the Start message name, field-layout adapter, manual override, ambiguous and remote rigs, XR origin fallback, developer window bounds and existing networking/updater regressions. Actual Unity import, headset tracking, real Photon runtime and window drawing remain unverified.
+
+
+## 12. Public APK login & your own avatar (0.9 preview)
+
+Photon App IDs and the PlayFab authentication URL configure the services; a player still needs a PlayFab session before Photon can issue a multiplayer token. No title secret belongs in an APK.
+
+- Select your existing **Photon VR V3** manager, set the title in SessionController, and enable PlayFabLogin (automatically added to new managers and, by default, at runtime for older scenes). The default Android mode calls PlayFab's documented **LoginWithAndroidDeviceID** endpoint on Android, using Unity's app/device-scoped identifier, then provides the returned player session to the controller. When enabled, Join Public After Login connects only after successful authentication. It does not auto-create development guest accounts in release builds.
+- The PlayFab service determines whether anonymous client-side player creation is permitted. Many new titles disable it. If PlayFab rejects Android account creation, the UI shows the actual safe error code. Do not disable authentication or weaken account creation controls just to publish. Use a verified platform/backend login or the component's player-account login/registration methods (if allowed by your title). Player-account methods use PlayFab's official client APIs, never store passwords and do not collect email by default; provide an appropriate recoverable account option and privacy notice for public users.
+- If you already use the official Unity PlayFab SDK, the controller can adopt its authenticated static player session for the same title without logging in twice; for instanced or custom login call `controller.SetIdentity(new PlayFabSession(titleId, result.PlayFabId, result.SessionTicket));` only from a real successful login callback. The REST login path establishes the session for this package, it does not automatically populate a separate game's SDK static context. Never log or serialize the ticket.
+- Existing PlayFabLogin account panel is optional and intended as a simple IMGUI test UI; Quest developers can connect their local VR keyboard to SignInAsync/RegisterAsync. Verify the public headset interaction, actual new-player signup and two-player joins before publishing. If client-side anonymous creation fails, a verified server/platform sign-in (e.g. Meta user proof validated on your server) is required for secure automatic new-player onboarding.
+- Development Guest is still editor/development only. Device login is not a verified Meta user identity or permanent anti-ban mechanism.
+
+### Use your own Gorilla rig and model
+
+1. Keep the original Gorilla Locomotion Player, local camera and hands in the scene. Do not replace them with a preset. Select the Photon VR V3 manager; drag Head/Camera, Left Hand Controller and Right Hand Controller under Hardware Tracking, or click Auto-find.
+2. **Tools > Photon VR V3 > Create Manager Only (Own Rig)** creates only the required session and runner setup (or selects your existing scene manager). This does not generate a preset avatar. Use **Tools > Photon VR V3 > Use My Avatar Prefab** to assign your own Project visual prefab, or make a separate networked copy without changing your original. The tool rejects a local camera/locomotion rig as a network prefab. You can use your own visual model and map its Head/Body/LeftHand/RightHand under VRPlayer. Your physical rig stays local.
+3. Ensure the avatar prefab root has NetworkObject, NetworkTransform and VRPlayer (automatically added to the separate copy). Assign head and both hand references, confirm Voice components if enabled, add PhotonVR.V3.Runtime and the SDK-recommended Voice assembly to Fusion's weaving list, and rebuild Fusion's object/prefab table. The network avatar is required so other clients see you; the local Gorilla movement rig is not the spawnable avatar.
+4. The spawn path now uses the documented Fusion 2.1.4 TrySpawn result, explicit Shared local state authority, and safe cleanup on failed registration. If the prefab isn't registered, the terminal shows the concrete Fusion failure reason. The package doesn't promise a missing/unregistered prefab will spawn. Do not ship until a real headset and second client can join, see each other's body/hands, speak and leave/rejoin.
+
+[PlayFab Android Device login](https://learn.microsoft.com/en-us/rest/api/playfab/client/authentication/login-with-android-device-id) · [PlayFab anonymous account creation restrictions](https://learn.microsoft.com/en-us/gaming/playfab/identity/player-identity/platform-specific-authentication/anonymous-login) · [Fusion PlayFab authentication](https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/authentication/playfab).

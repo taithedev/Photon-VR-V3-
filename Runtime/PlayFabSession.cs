@@ -17,6 +17,10 @@ namespace PhotonVR.V3 {
                 throw new ArgumentException("A valid PlayFab title, player and session ticket are required.");
             TitleId=titleId; PlayerId=playerId; ticket=sessionTicket;
         }
+        [Serializable] private class AndroidBody {public string TitleId,AndroidDeviceId;public bool CreateAccount;}
+        [Serializable] private class AccountBody {public string TitleId,Username,Password;}
+        [Serializable] private class RegisterBody {public string TitleId,Username,Password;public bool RequireBothUsernameAndEmail;}
+        [Serializable] private class ErrorEnvelope {public string error;}
         [Serializable] private class LoginBody { public string TitleId, CustomId; public bool CreateAccount; }
         [Serializable] private class LoginData { public string PlayFabId, SessionTicket; }
         [Serializable] private class LoginEnvelope { public LoginData data; }
@@ -30,6 +34,27 @@ namespace PhotonVR.V3 {
             var data=JsonUtility.FromJson<LoginEnvelope>(json)?.data;
             if(data==null) throw new InvalidOperationException("PlayFab returned no login data.");
             return new PlayFabSession(titleId,data.PlayFabId,data.SessionTicket);
+        }
+        private static void ValidateTitle(string titleId){
+            if(string.IsNullOrEmpty(titleId)||!System.Text.RegularExpressions.Regex.IsMatch(titleId,"^[A-Za-z0-9]+$"))throw new ArgumentException("PlayFab Title ID required.");
+        }
+        private static PlayFabSession ParseLogin(string title,string json){
+            var data=JsonUtility.FromJson<LoginEnvelope>(json)?.data;
+            if(data==null)throw new InvalidOperationException("PlayFab returned no login data.");
+            return new PlayFabSession(title,data.PlayFabId,data.SessionTicket);
+        }
+        public static async Task<PlayFabSession> LoginAndroidAsync(string titleId,string deviceId,bool createAccount,CancellationToken ct=default){
+            ValidateTitle(titleId);if(string.IsNullOrWhiteSpace(deviceId)||deviceId==SystemInfo.unsupportedIdentifier||deviceId.Length>256)throw new ArgumentException("Android device ID unavailable.");
+            var json=await Post(titleId,"LoginWithAndroidDeviceID",JsonUtility.ToJson(new AndroidBody{TitleId=titleId,AndroidDeviceId=deviceId,CreateAccount=createAccount}),null,ct);
+            return ParseLogin(titleId,json);
+        }
+        public static async Task<PlayFabSession> LoginAccountAsync(string titleId,string username,string password,bool register,CancellationToken ct=default){
+            ValidateTitle(titleId);
+            if(string.IsNullOrWhiteSpace(username)||string.IsNullOrEmpty(password)||username.Length>64||password.Length>128)throw new ArgumentException("Enter a valid player username and password.");
+            string body=register?JsonUtility.ToJson(new RegisterBody{TitleId=titleId,Username=username,Password=password,RequireBothUsernameAndEmail=false}):
+                JsonUtility.ToJson(new AccountBody{TitleId=titleId,Username=username,Password=password});
+            string json=await Post(titleId,register?"RegisterPlayFabUser":"LoginWithPlayFab",body,null,ct);
+            return ParseLogin(titleId,json);
         }
         public async Task<string> GetPhotonTokenAsync(string appId,CancellationToken ct=default) {
             if(!Guid.TryParse(appId,out _)) throw new ArgumentException("Invalid Photon application ID.");
@@ -51,15 +76,18 @@ namespace PhotonVR.V3 {
                 req.downloadHandler=new DownloadHandlerBuffer();
                 req.SetRequestHeader("Content-Type","application/json");
                 if(auth!=null) req.SetRequestHeader("X-Authorization",auth);
-                req.timeout=20;
+                req.timeout=20;req.redirectLimit=0;
                 var op=req.SendWebRequest();
                 while(!op.isDone) {
                     if(ct.IsCancellationRequested){req.Abort();ct.ThrowIfCancellationRequested();}
                     await Task.Yield();
                 }
                 ct.ThrowIfCancellationRequested();
-                if(req.result!=UnityWebRequest.Result.Success)
-                    throw new InvalidOperationException("PlayFab "+method+" failed (HTTP "+req.responseCode+").");
+                if(req.result!=UnityWebRequest.Result.Success){
+                    string error=null;
+                    try{if(req.downloadedBytes<65536)error=JsonUtility.FromJson<ErrorEnvelope>(req.downloadHandler.text)?.error;}catch{}
+                    throw new InvalidOperationException(PlayFabErrorPolicy.Safe(method,req.responseCode,error));
+                }
                 return req.downloadHandler.text;
             }
         }

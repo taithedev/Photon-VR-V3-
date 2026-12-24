@@ -37,6 +37,7 @@ namespace PhotonVR.V3.Editor {
                 PhotonVRBranding.Field(serializedObject,"persistAcrossScenes");
                 PhotonVRBranding.Field(serializedObject,"autoCreateLocalRig","Auto-add local rig if missing");
                 PhotonVRBranding.Field(serializedObject,"autoCreateDeveloperPanel","Auto-add draggable dev tools");
+                PhotonVRBranding.Field(serializedObject,"autoCreatePlayFabLogin","Auto-add PlayFab player login");
                 PhotonVRBranding.Field(serializedObject,"maxPlayers","Room capacity (0 = Fusion default)");
                 PhotonVRBranding.Field(serializedObject,"connectTimeoutSeconds");
                 if(GUILayout.Button("Set capacity to default (10)"))serializedObject.FindProperty("maxPlayers").intValue=PhotonVRVersion.DefaultRoomCapacity;
@@ -94,6 +95,8 @@ namespace PhotonVR.V3.Editor {
             }
             if(!EditorApplication.isPlaying&&!session.GetComponent<RuntimeDeveloperPanel>()&&GUILayout.Button("Add draggable developer panel"))
                 Undo.AddComponent<RuntimeDeveloperPanel>(session.gameObject);
+            if(!EditorApplication.isPlaying&&GUILayout.Button("Use my own network avatar prefab"))CustomAvatarTools.Open();
+            if(!EditorApplication.isPlaying&&!session.GetComponent<PlayFabLogin>()&&GUILayout.Button("Add PlayFab Login component"))Undo.AddComponent<PlayFabLogin>(session.gameObject);
             if(GUILayout.Button("Open setup wizard"))SetupWizard.Open();
         }
         public override bool RequiresConstantRepaint()=>EditorApplication.isPlaying;
@@ -109,6 +112,7 @@ namespace PhotonVR.V3.Editor {
                 PhotonVRBranding.Section("Live connection");
                 PhotonVRBranding.Status("Status",session.State);
                 PhotonVRBranding.Status("Identity",session.SignedIn?"Signed in":"Not signed in");
+                EditorGUILayout.HelpBox(session.AuthStatus,MessageType.Info);
                 using(new EditorGUI.DisabledScope(session.Busy)){
                     if(session.DevelopmentLoginAllowed&&!session.SignedIn&&GUILayout.Button("Development sign-in"))_=session.DevelopmentLoginAsync();
                     if(GUILayout.Button("Join public room"))_=session.JoinPublicAsync();
@@ -200,4 +204,10 @@ namespace PhotonVR.V3.Editor {
     [CustomEditor(typeof(DemoRigDriver)),CanEditMultipleObjects]public sealed class DemoRigInspector:BrandedInspector{protected override string Title=>"Demo Rig Driver";protected override string Subtitle=>"Desktop movement and optional XR pose input";}
     [CustomEditor(typeof(DemoRoomPanel)),CanEditMultipleObjects]public sealed class DemoRoomPanelInspector:BrandedInspector{protected override string Title=>"Demo Room Panel";protected override string Subtitle=>"Multiplayer lab test controls";}
     [CustomEditor(typeof(RuntimeDeveloperPanel)),CanEditMultipleObjects]public sealed class RuntimeDeveloperPanelInspector:BrandedInspector{protected override string Title=>"Runtime Developer Panel";protected override string Subtitle=>"Draggable, development-only room and diagnostic tools";}
+    [CustomEditor(typeof(PlayFabLogin)),CanEditMultipleObjects]public sealed class PlayFabLoginInspector:BrandedInspector{
+        protected override string Title=>"PlayFab Login";protected override string Subtitle=>"Android / existing SDK / player account login";
+        protected override void Extra(){EditorGUILayout.HelpBox("Automatic Android login requests the documented PlayFab API. New titles may restrict anonymous creation; use an existing verified login or player account instead. Never add a developer secret to an APK.",MessageType.Info);
+            if(targets.Length==1&&EditorApplication.isPlaying)EditorGUILayout.HelpBox(((PlayFabLogin)target).Status,MessageType.Info);
+        }
+    }
 }
