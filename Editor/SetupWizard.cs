@@ -48,11 +48,18 @@ namespace PhotonVR.V3.Editor {
                 if(GUILayout.Button("Open Fusion SDK documentation"))Application.OpenURL("https://doc.photonengine.com/fusion/v2/getting-started/sdk-download");
                 EditorGUILayout.LabelField("03 / Bind local rig",EditorStyles.boldLabel);
                 rig=(LocalVRRig)EditorGUILayout.ObjectField("Local rig",rig,typeof(LocalVRRig),true);
+                if(!EditorApplication.isPlaying&&session&&GUILayout.Button("Add / find local rig on scene manager"))rig=SetupTools.EnsureLocalRig(session);
                 using(new EditorGUI.DisabledScope(EditorApplication.isPlaying)){
                     if(rig){
                         var s=new SerializedObject(rig);s.Update();
-                        foreach(var field in new[]{"head","body","leftHand","rightHand","displayName"})EditorGUILayout.PropertyField(s.FindProperty(field));
+                        foreach(var field in new[]{"head","body","leftHand","rightHand","displayName","autoFindLocomotion","locomotionSource","locomotionRoot","useCollisionFollowingHands"})EditorGUILayout.PropertyField(s.FindProperty(field));
                         s.ApplyModifiedProperties();
+                        if(GUILayout.Button("Auto-find Gorilla / XR anchors")){
+                            Undo.RecordObject(rig,"Auto-bind local rig");rig.AutoBind();EditorUtility.SetDirty(rig);
+                            PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
+                            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(rig.gameObject.scene);
+                        }
+                        EditorGUILayout.HelpBox(rig.BindingStatus,MessageType.None);
                         EditorGUILayout.HelpBox(rig.head&&rig.leftHand&&rig.rightHand?"Required anchors assigned. Body is optional.":"Assign head and both hands.",rig.head&&rig.leftHand&&rig.rightHand?MessageType.Info:MessageType.Warning);
                     }else EditorGUILayout.HelpBox("Add LocalVRRig to your existing XR origin and assign its tracking transforms. The generated demo includes a tracking driver.",MessageType.Info);
                 }

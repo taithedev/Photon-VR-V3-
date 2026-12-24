@@ -32,6 +32,7 @@ ICONS={
 "OSTerminal":("#79e0dc",'<rect x="14" y="17" width="52" height="36" rx="5"/><path d="m23 28 8 7-8 7m13 0h16m-17 11v11m-14 0h38"/>'),
 "GlobalTitleState":("#48c3f1",'<circle cx="40" cy="40" r="26"/><path d="M14 40h52M40 14c-17 14-17 38 0 52m0-52c17 14 17 38 0 52m-19-39h38m-38 25h38"/>'),
 "DemoRigDriver":("#72e7c9",'<path d="M19 27h42v35H19zM28 17h24v10m-25 12h7v10h-7m19-10h7v10h-7m-13 7h14"/>'),
+"RuntimeDeveloperPanel":("#8db5ff",'<rect x="12" y="17" width="56" height="47" rx="6"/><path d="M12 29h56m-35 0v35m-13-14h5m17-10h17m-17 10h12m-12 9h17"/>'),
 "DemoRoomPanel":("#73c6ff",'<rect x="14" y="17" width="52" height="46" rx="7"/><path d="M14 29h52m-42 11h21m-21 12h33"/><circle cx="23" cy="23" r="2" fill="white"/>'),
 }
 def svg(name,color,glyph):

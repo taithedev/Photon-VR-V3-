@@ -85,16 +85,16 @@ namespace PhotonVR.V3 {
         }
 
         // Existing callers retain hidden-code join-or-create behavior.
-        public Task ConnectAsync(string room, bool privateRoom) => Start(room, privateRoom, true, false);
-        public Task JoinExistingCodeAsync(string code) => Start(code, true, false, false);
-        public Task JoinPublicAsync() => Start(null, false, true, false);
+        public Task ConnectAsync(string room, bool privateRoom) => BeginConnection(room, privateRoom, true, false);
+        public Task JoinExistingCodeAsync(string code) => BeginConnection(code, true, false, false);
+        public Task JoinPublicAsync() => BeginConnection(null, false, true, false);
 
         // Named public matchmaking pools, using Fusion custom lobbies. Join-only does not create.
         public Task JoinQueueAsync(string queue,int capacity=PhotonVRVersion.DefaultRoomCapacity,bool createIfMissing=true) {
             if(Busy||destroyed)return Task.CompletedTask;
             try{queue=RoomPolicy.NormalizeQueue(queue);RoomPolicy.ValidatePlayerCount(capacity);}
             catch(Exception e){SetState(e.Message);return Task.CompletedTask;}
-            return Start(null,false,createIfMissing,false,queue,capacity);
+            return BeginConnection(null,false,createIfMissing,false,queue,capacity);
         }
         public Task JoinDefaultQueueAsync()=>JoinQueueAsync(defaultQueue);
         public bool HasDefaultQueue=>defaultQueue;
@@ -113,10 +113,10 @@ namespace PhotonVR.V3 {
                 SetState("Set Fusion Fixed Region to " + Session.LastRegion + " before rejoining.");
                 return Task.CompletedTask;
             }
-            return Start(last, Session.LastRoomHidden, false, true,Session.LastQueue);
+            return BeginConnection(last, Session.LastRoomHidden, false, true,Session.LastQueue);
         }
 
-        private Task Start(string room, bool hidden, bool create, bool exact,string queue=null,int? capacity=null) {
+        private Task BeginConnection(string room, bool hidden, bool create, bool exact,string queue=null,int? capacity=null) {
             if (Busy || destroyed) return Task.CompletedTask;
             string normalized;
             try {

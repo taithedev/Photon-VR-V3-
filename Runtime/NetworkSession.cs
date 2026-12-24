@@ -14,6 +14,8 @@ namespace PhotonVR.V3 {
         [SerializeField] private string fusionAppId, voiceAppId;
         [SerializeField] private bool enableVoice = false;
         [SerializeField] private bool persistAcrossScenes = true;
+        [SerializeField] private bool autoCreateLocalRig = true;
+        [SerializeField] private bool autoCreateDeveloperPanel = true;
         [SerializeField, Range(0,RoomPolicy.MaxCapacity)] private int maxPlayers = PhotonVRVersion.DefaultRoomCapacity;
         [SerializeField, Range(15,120)] private int connectTimeoutSeconds = 60;
         [SerializeField] private Transform spawnPoint;
@@ -59,6 +61,10 @@ namespace PhotonVR.V3 {
                 persistent = this;
                 DontDestroyOnLoad(gameObject);
             }
+            if(autoCreateLocalRig&&FindObjectsOfType<LocalVRRig>().Length==0){
+                var link=gameObject.AddComponent<LocalVRRig>();link.MarkManagerFallback();
+            }
+            if(Debug.isDebugBuild&&autoCreateDeveloperPanel&&GetComponent<SessionController>()&&!GetComponent<RuntimeDeveloperPanel>())gameObject.AddComponent<RuntimeDeveloperPanel>();
         }
 
         private void Report(string message) {

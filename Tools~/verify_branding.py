@@ -17,7 +17,7 @@ def validate_png(p, expected_size):
     return hashlib.sha256(b).hexdigest()
 def verify_branding():
     files=sorted((ROOT/"Editor/Branding").glob("*.png"))
-    assert len(files)==21,len(files)
+    assert len(files)==22,len(files)
     seen=set()
     for p in files:
         digest=validate_png(p,(96,96));assert digest not in seen,p;seen.add(digest)
@@ -35,5 +35,5 @@ def verify_branding():
         names.extend(re.findall(r"\[CustomEditor\(typeof\((\w+)\)\)",script.read_text()))
     assert len(names)==len(set(names)),names
     assert set(p.stem for p in files if p.stem!="Logo")==set(names),(names,files)
-    print(f"Verified {len(files)} unique PNGs, 20 icon GUID bindings, 20 custom inspectors, preview and branding folder.")
+    print(f"Verified {len(files)} unique PNGs, 21 icon GUID bindings, 21 custom inspectors, preview and branding folder.")
 if __name__=="__main__":verify_branding()

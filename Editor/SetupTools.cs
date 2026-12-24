@@ -91,6 +91,8 @@ namespace PhotonVR.V3.Editor {
                 config.FindProperty("enableVoice").boolValue=false;
                 config.ApplyModifiedPropertiesWithoutUndo();
                 var controller=session.AddComponent<SessionController>();
+                EnsureLocalRig(session.GetComponent<NetworkSession>());
+                session.AddComponent<RuntimeDeveloperPanel>();
                 PhotonVRProjectSettings.instance.Apply(session.GetComponent<NetworkSession>(),controller);
                 var debugTerminal=session.AddComponent<OSTerminal>();
                 var debugConfig=new SerializedObject(debugTerminal);
@@ -102,6 +104,18 @@ namespace PhotonVR.V3.Editor {
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(session.scene);
                 Debug.Log("Starter prefabs created. Configure Fusion App ID and PlayFab identity; rebuild the Fusion prefab table. Voice is optional and disabled initially.");
             }finally{UnityEngine.Object.DestroyImmediate(player);UnityEngine.Object.DestroyImmediate(runner);}
+        }
+        public static LocalVRRig EnsureLocalRig(NetworkSession session){
+            if(!session||EditorApplication.isPlaying)return null;
+            var existing=session.GetComponent<LocalVRRig>();if(existing)return existing;
+            var rigs=UnityEngine.Object.FindObjectsOfType<LocalVRRig>();
+            if(rigs.Length==1)return rigs[0];
+            if(rigs.Length>1){Debug.LogWarning("Multiple local rigs. Select and configure the desired rig; none added.");return null;}
+            var rig=Undo.AddComponent<LocalVRRig>(session.gameObject);
+            Undo.RecordObject(rig,"Create Photon VR manager tracking link");
+            rig.MarkManagerFallback();rig.AutoBind();EditorUtility.SetDirty(rig);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(session.gameObject.scene);
+            return rig;
         }
         [MenuItem("Tools/Photon VR V3/Validate Scene Setup")]
         public static void ValidateScene() {

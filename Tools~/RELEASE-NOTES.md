@@ -1,6 +1,6 @@
-## 0.7.0 preview — Inspector identity
-- 21 original editor-only component/logo icons, 20 linked MonoScript icons and custom inspectors; branded Project Settings, Toolkit, setup, developer view, and trigger/EasyNetwork controls.
-- Grouped NetworkSession settings and live diagnostics, SessionController test actions, queue testing, empty-only rig anchor binding, optional authorized SDK header logo, icon verification/Assets-only repair and read-only project health report.
-- Independent community package artwork; no Photon SDK binaries or official marks are redistributed.
-- Preserves automatic updater, 10-player default, demo scene generator, queue matchmaking, VR rig, network triggers and optional Dear ImGui.
-- 107 offline runtime/updater checks passed, 21 PNGs and 20 icon/inspector bindings verified. Unity import, inspector rendering, icon importer behavior and real multiplayer remain untested.
+## 0.8.0 preview — Gorilla Locomotion bridge & movable developer tools
+- Fixed Unity SessionController lifecycle error: parameterized Start renamed BeginConnection.
+- PUN-style local hardware rig fields in the scene manager, read-only automatic binding for original GorillaLocomotion.Player and scoped XR Origins, manual overrides, optional collision followers, late-binding fallback and ambiguity/remote guards.
+- Draggable five-page in-game IMGUI developer panel in development builds (top-right toggle, F9 with legacy input); screen bounds and existing Dear ImGui preserved.
+- 22 original icons / 21 Inspector bindings, prior updater, 10-player default, queues, rig, demo, triggers and tooling preserved.
+- 119 offline checks passed against SDK/Unity test doubles. Actual Unity import, XR, movement, live Photon networking, Voice and GUI rendering remain unverified.

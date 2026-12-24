@@ -16,6 +16,10 @@ namespace UnityEngine {
     public class ScriptableObject:Object {}
     public class Object {
         public bool Destroyed;
+        public string name;
+        public static Object[] FindFixture=Array.Empty<Object>();
+        public static T[] FindObjectsOfType<T>() where T:Object=>FindFixture.OfType<T>().Where(x=>x).ToArray();
+        public int GetInstanceID()=>GetHashCode();
         public static implicit operator bool(Object o) => o is not null && !o.Destroyed;
         public static void Destroy(Object o) { if (o is GameObject g) {g.Destroyed=true; foreach(var c in g.Components)c.Destroyed=true;} else if(o is not null)o.Destroyed=true; }
         public static void DontDestroyOnLoad(Object o) {}
@@ -28,19 +32,22 @@ namespace UnityEngine {
         public GameObject gameObject;public string tag="Untagged";
         public Transform transform=>gameObject.transform;
         public T GetComponent<T>() where T:Component=>gameObject.GetComponent<T>();
-        public T GetComponentInParent<T>() where T:Component=>GetComponent<T>();
+        public T GetComponentInParent<T>(bool includeInactive=false) where T:Component{
+            for(var t=transform;t!=null;t=t.parent){var c=t.GetComponent<T>();if(c)return c;}return null;
+        }
+        public bool CompareTag(string x)=>tag==x;
         public T[] GetComponentsInChildren<T>(bool inactive=false) where T:Component=>gameObject.GetComponentsInChildren<T>(inactive);
     }
-    public class Behaviour:Component { public bool enabled=true; }
+    public class Behaviour:Component { public bool enabled=true; public bool isActiveAndEnabled=>enabled&&gameObject.activeInHierarchy; }
     public class MonoBehaviour:Behaviour {}
-    public class Transform:Component { public Transform parent; public Vector3 position,eulerAngles; public Quaternion rotation=Quaternion.identity; public void SetPositionAndRotation(Vector3 p,Quaternion q){position=p;rotation=q;} }
+    public class Transform:Component { public Transform parent; public new string name=>gameObject.name; public bool IsChildOf(Transform root){for(var t=this;t!=null;t=t.parent)if(t==root)return true;return false;} public Vector3 position,eulerAngles; public Quaternion rotation=Quaternion.identity; public void SetPositionAndRotation(Vector3 p,Quaternion q){position=p;rotation=q;} }
     public class GameObject:Object {
-        public readonly List<Component> Components=new(); public bool activeSelf=true; public void SetActive(bool b){activeSelf=b;}
+        public static List<GameObject> All=new(); public readonly List<Component> Components=new(); public bool activeSelf=true;public bool activeInHierarchy=>activeSelf&&(transform.parent==null||transform.parent.gameObject.activeInHierarchy); public void SetActive(bool b){activeSelf=b;}
         public Transform transform {get;}
-        public GameObject(){transform=new Transform{gameObject=this};Components.Add(transform);}
+        public GameObject(){transform=new Transform{gameObject=this};Components.Add(transform);All.Add(this);name="GameObject";}
         public T AddComponent<T>() where T:Component,new(){var c=new T{gameObject=this};Components.Add(c);return c;}
         public T GetComponent<T>() where T:Component=>Components.OfType<T>().FirstOrDefault();
-        public T[] GetComponentsInChildren<T>(bool includeInactive) where T:Component=>Components.OfType<T>().ToArray();
+        public T[] GetComponentsInChildren<T>(bool includeInactive) where T:Component=>All.Where(g=>g&&g.transform.IsChildOf(transform)&&(includeInactive||g.activeInHierarchy)).SelectMany(g=>g.Components.OfType<T>()).ToArray();
     }
     public record struct Vector3(float x,float y,float z) {
         public static Vector3 zero=>default; public static Vector3 down=>new(0,-1,0);
@@ -59,10 +66,15 @@ namespace UnityEngine {
         public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>b;
     }
     public class Collider:Component {}
+    public class SphereCollider:Collider {} public class CapsuleCollider:Collider {} public class Camera:Behaviour {}
+    public record struct Vector2(float x,float y);
+    public record struct Rect(float x,float y,float width,float height);
+    public static class Screen {public static int width=800,height=600;}
+    public static class GUI {public static bool enabled=true;public static bool Button(Rect r,string label)=>false;public static Rect Window(int id,Rect r,Action<int> callback,string title){callback(id);return r;}public static void DragWindow(Rect r){}}
     public class TextMesh:Component {public string text;public bool richText;}
     public class AudioSource:Component {public bool mute;}
 
-    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max);public static float Clamp(float x,float min,float max)=>Math.Clamp(x,min,max); public static float Max(float a,float b)=>MathF.Max(a,b);public static float Abs(float x)=>MathF.Abs(x);public static float Exp(float x)=>MathF.Exp(x);}
+    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max);public static float Clamp(float x,float min,float max)=>Math.Clamp(x,min,max); public static float Max(float a,float b)=>MathF.Max(a,b);public static float Min(float a,float b)=>MathF.Min(a,b);public static int RoundToInt(float x)=>(int)MathF.Round(x);public static float Abs(float x)=>MathF.Abs(x);public static float Exp(float x)=>MathF.Exp(x);}
     public static class Time {public static float unscaledTime,unscaledDeltaTime,deltaTime;}
     public static class Debug { public static bool isDebugBuild=true;public static void LogWarning(object o){}}
     public static class PlayerPrefs {

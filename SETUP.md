@@ -99,7 +99,7 @@ References: [Fusion VR Shared sample](https://doc.photonengine.com/fusion/v2/tec
 In Unity **Window > Package Manager > + > Add package from git URL**, install:
 
 ```text
-https://github.com/taithedev/Photon-VR-V3-.git#v0.7.0-preview.1
+https://github.com/taithedev/Photon-VR-V3-.git#v0.8.0-preview.1
 ```
 
 Use only one installation method. If you already imported the .unitypackage into Assets/PhotonVRV3, back up your project and any edited scripts; remove or migrate only the old package scripts before switching to Git. Preserve Assets/PhotonVRV3Generated, your own scenes, prefabs, settings and other SDKs. Do not install a second copy alongside the imported one.
@@ -133,3 +133,19 @@ Photon VR V3 ships 21 original editor-only PNG icons (one package mark and 20 co
 **Clean installation order:** Fusion 2.1.x first (includes matching Realtime 5), optional matching Fusion Voice addon through Fusion Hub, then Photon VR V3. Do NOT import PUN 2 or a second legacy Realtime package; Voice for PUN is not the Fusion Voice addon. Photon VR V3 is not the Fusion SDK itself. The public package does not redistribute Photon binaries. [Unity MonoImporter icons](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/MonoImporter.SetIcon.html).
 
 Icons and their stable GUID references were verified in the package archive; all 107 offline runtime/updater tests remain passing. The icon gallery is artwork, not a captured Unity screenshot. Actual Unity inspector rendering and SDK import still need validation.
+
+
+## 11. Gorilla Locomotion & draggable dev tools (0.8 preview)
+
+Fixes Unity reporting `Script error (SessionController): Start() can not take parameters` by renaming the internal connection helper to BeginConnection. Unity lifecycle names are reserved: no parameterized Start remains.
+
+1. Keep your existing Gorilla Locomotion Player and its XR camera/controllers. This package neither installs nor replaces movement, tracking, offsets, collision, gravity or input code.
+2. Select the scene **Photon VR V3** manager (NetworkSession). Its new **Hardware tracking** section gives Head / Camera, Left Hand Controller, Right Hand Controller and optional Body slots. Click Add / find local rig slots if updating an existing scene, then Auto-find empty tracking slots (or drag the references manually). New starter sessions include a LocalVRRig when no dedicated scene rig exists; the session also creates a runtime fallback when necessary.
+3. With the original public GorillaLocomotion.Player layout, the adapter reads headCollider/bodyCollider and leftHandTransform/rightHandTransform, prefers an active scoped camera when possible, and binds only empty slots. For an XR Origin or customized rig, explicitly assign Locomotion Player or Local Rig Root if auto-detection is ambiguous. Use Collision Following Hands before binding if your avatar should follow locomotion's follower transforms instead of physical controllers; clear only the hand slots you want to rebind. No remote/networked avatar is eligible as hardware tracking. The body slot is optional.
+4. Preserve manually assigned references. Automatic retries run at most every two seconds while anchors are missing. Explicit complete local rigs outrank manager fallbacks; multiple equally eligible local rigs are treated as ambiguous. Fusion publishes the resulting head/body/hand poses, but locomotion remains entirely your existing implementation.
+5. In Play Mode (or a development standalone), click **Developer tools** at the top-right or F9 when the legacy input manager is enabled. Drag the title bar to move the five-page built-in IMGUI panel. It clamps to the screen and supports rooms, identity, configuration, rig auto-binding and events. Release builds do not enable the panel. Optional UImGui/Dear ImGui overlay remains available separately.
+6. Rebuild Fusion prefab table and test two authorized clients with your actual locomotion rig. Verify head and left/right hands update independently, movement remains local, no duplicate rig/network avatar is used, and the panel remains draggable when window size changes.
+
+[Original Gorilla Locomotion public Player layout](https://github.com/Another-Axiom/GorillaLocomotion/blob/main/Player.cs) · [Unity XR scene setup](https://docs.unity3d.com/2022.3/Documentation/Manual/xr-scene-setup.html).
+
+119 offline checks cover the Start message name, field-layout adapter, manual override, ambiguous and remote rigs, XR origin fallback, developer window bounds and existing networking/updater regressions. Actual Unity import, headset tracking, real Photon runtime and window drawing remain unverified.

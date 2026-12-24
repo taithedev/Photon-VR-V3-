@@ -12,6 +12,8 @@
     <Compile Include="../../Runtime/NetworkTrigger.cs" Link="NetworkTrigger.cs" />
     <Compile Include="../../Runtime/HandTag.cs" Link="HandTag.cs" />
     <Compile Include="../../Runtime/VRPlayer.cs" Link="VRPlayer.cs" />
+    <Compile Include="../../Runtime/GorillaRigResolver.cs" Link="GorillaRigResolver.cs" />
+    <Compile Include="../../Runtime/RuntimeDeveloperPanel.cs" Link="RuntimeDeveloperPanel.cs" />
     <Compile Include="../../Runtime/LocalVRRig.cs" Link="LocalVRRig.cs" />
     <Compile Include="../../Runtime/AvatarIdentity.cs" Link="AvatarIdentity.cs" />
     <Compile Include="../../Runtime/AvatarNamePolicy.cs" Link="AvatarNamePolicy.cs" />

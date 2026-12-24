@@ -12,7 +12,12 @@ namespace UnityEngine {
         public static string dataPath;
         public static void OpenURL(string url){}
     }
-    public static class GUILayout {public static bool Button(string title)=>false;}
+    public static class GUILayout {
+        public static bool Button(string title)=>false; public static int Toolbar(int current,string[] labels)=>current;
+        public static Vector2 BeginScrollView(Vector2 scroll)=>scroll; public static void EndScrollView(){}
+        public static void Label(string title){} public static string TextField(string value,int max)=>value;
+        public static float HorizontalSlider(float value,float min,float max)=>value;
+    }
     public static class JsonUtility {
         public static T FromJson<T>(string text) {
             using var doc=JsonDocument.Parse(text);
@@ -96,7 +101,7 @@ namespace UnityEditor.PackageManager {
     }
     public static class Client {
         public static string LastAdded;
-        public static Requests.AddRequest Add(string url){LastAdded=url;return new Requests.AddRequest{IsCompleted=true,Status=StatusCode.Success,Result=new PackageInfo{version="0.7.0"}};}
+        public static Requests.AddRequest Add(string url){LastAdded=url;return new Requests.AddRequest{IsCompleted=true,Status=StatusCode.Success,Result=new PackageInfo{version="0.9.0"}};}
     }
     namespace Requests {
         public class AddRequest {public bool IsCompleted;public StatusCode Status;public PackageInfo Result;}
