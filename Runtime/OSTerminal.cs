@@ -16,7 +16,7 @@ namespace PhotonVR.V3 {
         private void Awake(){
             Register("help",_=>string.Join(", ",commands.Keys));
             Register("status",_=>session&&session.Runner&&session.Runner.IsRunning?"Connected: "+session.Runner.SessionInfo.Name:"Disconnected");
-            Register("version",_=>"Photon VR V3 / 0.3.0-preview.1");
+            Register("version",_=>"Photon VR V3 / 0.3.1-preview.1");
             Register("clear",_=>{history.Clear();return "";});
         }
         public string Execute(string input){

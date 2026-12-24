@@ -14,7 +14,7 @@ namespace PhotonVR.V3 {
         [SerializeField] private string fusionAppId, voiceAppId;
         [SerializeField] private bool enableVoice = false;
         [SerializeField] private bool persistAcrossScenes = true;
-        [SerializeField, Range(2,64)] private int maxPlayers = 10;
+        [SerializeField, Range(0,RoomPolicy.MaxCapacity)] private int maxPlayers = 10;
         [SerializeField, Range(15,120)] private int connectTimeoutSeconds = 60;
         [SerializeField] private Transform spawnPoint;
 
@@ -26,6 +26,14 @@ namespace PhotonVR.V3 {
         public string Region => Connected ? Runner.SessionInfo.Region : "";
         public int PlayerCount => Connected ? Runner.SessionInfo.PlayerCount : 0;
         public int Capacity => Connected ? Runner.SessionInfo.MaxPlayers : maxPlayers;
+        public int ConfiguredCapacity => maxPlayers;
+        public bool VoiceEnabled => enableVoice;
+
+        // Change only the next connection, never mutate an existing room.
+        public void SetCapacity(int count) {
+            if (Busy || Connected) throw new InvalidOperationException("Leave the room before changing capacity.");
+            maxPlayers = RoomPolicy.ValidatePlayerCount(count);
+        }
         public string LastRoom { get; private set; }
         public string LastRegion { get; private set; }
         public bool LastRoomHidden { get; private set; }
@@ -140,7 +148,7 @@ namespace PhotonVR.V3 {
                 scene.AddSceneRef(SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex),LoadSceneMode.Single);
                 Report("Connecting");
                 var result = await runner.StartGame(new StartGameArgs {
-                    GameMode = mode, SessionName = name, PlayerCount = maxPlayers,
+                    GameMode = mode, SessionName = name, PlayerCount = RoomPolicy.ToFusionCapacity(maxPlayers),
                     IsVisible = !hidden, IsOpen = true, EnableClientSessionCreation = create,
                     Scene = scene, SceneManager = manager, AuthValues = auth, StartGameCancellationToken = ct
                 });

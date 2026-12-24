@@ -4,6 +4,7 @@ namespace PhotonVR.V3 {
     // Pure validation: no network operation happens until the request is valid.
     public static class RoomPolicy {
         public const int MaxNameLength = 64;
+        public const int MaxCapacity = 255;
         public static string NormalizeCode(string input) {
             if (string.IsNullOrWhiteSpace(input)) throw new ArgumentException("Enter a room code.");
             string code = input.Trim().ToUpperInvariant();
@@ -27,9 +28,12 @@ namespace PhotonVR.V3 {
         }
 
         public static int ValidatePlayerCount(int count) {
-            if (count < 2 || count > 64) throw new ArgumentOutOfRangeException(nameof(count),"Player count must be 2-64.");
+            if (count < 0 || count > MaxCapacity) throw new ArgumentOutOfRangeException(nameof(count),"Player count must be 0 (Fusion default) or 1-255.");
             return count;
         }
+
+        // Fusion null means project default, not an unlimited room.
+        public static int? ToFusionCapacity(int count) => ValidatePlayerCount(count) == 0 ? (int?)null : count;
 
         public static bool CreateIfMissing(bool shared, bool? requested) => requested ?? shared;
         public static bool SameRegion(string previous, string configured) =>

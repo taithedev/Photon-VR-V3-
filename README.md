@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.3.0--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.3.1--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,7 +23,7 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (25 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (38 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
@@ -38,6 +38,7 @@ One modular package. Your game, your rules.
 | **O S** | World-space terminal with a physical keyboard, room controls and extensible commands. |
 | **HandTag** | Configurable hand and finger interaction labels, including `FC`. |
 | **Global state** | Read-only HTTPS JSON feed for information shared across sessions. |
+| **Developer Studio** | Five pages of live room, identity, voice, diagnostic and event tools in Unity IMGUI, plus an optional genuine Dear ImGui overlay. |
 | **Editor tools** | Generate starter prefabs and lobby objects directly from the Unity menu. |
 
 ## ▸ Getting started
@@ -292,3 +293,7 @@ Build multiplayer worlds your way.
 <sub>Independent developer package using Photon and PlayFab SDKs. Not an official Photon or Microsoft product.</sub>
 
 </div>
+
+## Developer Studio
+
+Open **Tools > Photon VR V3 > Developer Dashboard** in Unity Play Mode. Set capacity from 1–255 or 0 for the Fusion project default, create/find hidden rooms, join public rooms, cancel, leave and rejoin. [Optional Dear ImGui integration and setup](SETUP.md#6-developer-studio-imgui--dear-imgui).

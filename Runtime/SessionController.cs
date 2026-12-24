@@ -18,6 +18,11 @@ namespace PhotonVR.V3 {
         private NetworkSession Session => session ? session : (session = GetComponent<NetworkSession>());
         public bool Busy => busy || disconnecting || (session && session.Busy);
         public bool SignedIn => identity != null;
+        public bool DevelopmentLoginAllowed => allowDevelopmentGuest && Debug.isDebugBuild;
+        public void SetRoomCapacity(int count) {
+            if (Busy || destroyed) throw new InvalidOperationException("Wait for the current operation.");
+            Session.SetCapacity(count);
+        }
         public string State { get; private set; } = "Sign in to connect";
         public event Action<string> StateChanged;
 

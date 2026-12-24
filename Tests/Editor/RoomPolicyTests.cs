@@ -12,6 +12,14 @@ namespace PhotonVR.V3.Tests {
         [TestCase("a/b")]
         public void RefusesInvalidCode(string text) => Assert.Throws<ArgumentException>(() => RoomPolicy.NormalizeCode(text));
         [Test]
+        public void CapacityRules() {
+            Assert.IsNull(RoomPolicy.ToFusionCapacity(0));
+            Assert.AreEqual(1,RoomPolicy.ToFusionCapacity(1));
+            Assert.AreEqual(255,RoomPolicy.ToFusionCapacity(255));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>RoomPolicy.ToFusionCapacity(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>RoomPolicy.ToFusionCapacity(256));
+        }
+        [Test]
         public void JoinOnlyAndRegionRules() {
             Assert.IsFalse(RoomPolicy.CreateIfMissing(true,false));
             Assert.IsTrue(RoomPolicy.CreateIfMissing(true,null));

@@ -46,3 +46,18 @@ This is source-only preview code, not a Unity-certified release. Test in clean U
 ## Room regression checks
 
 The standalone C# room/lifecycle fixtures link actual runtime source (NetworkSession, SessionController, RoomPolicy, VoiceBridge) against deterministic SDK test doubles. Run `dotnet run --project Tools~/RoomTests/RoomTests.csproj -c Release`. These do not use your Photon App IDs, accounts, or credits. They are not a substitute for Unity import, Fusion weaving, two-player online tests, or Quest builds.
+
+## 6. Developer Studio (IMGUI / Dear ImGui)
+
+Open **Tools > Photon VR V3 > Developer Dashboard**, then enter Play Mode. The Unity IMGUI dashboard has five pages (Overview, Rooms, Identity & Voice, Diagnostics, Events). It works without Dear ImGui or additional SDKs beyond the existing Photon stack, uses the actual SessionController, and never connects in edit mode. It displays bounded, in-memory session status events, not full Unity console output.
+
+Room capacity: choose 0 for Fusion's configured Default Players, or 1–255 for an explicit new-room limit. The actual cloud/SDK/game configuration may enforce a lower limit. There is no infinite-capacity Fusion room. Apply while disconnected; joining existing rooms does not change their limits. See [Fusion PlayerRef](https://doc.photonengine.com/fusion/v2/manual/playerref).
+
+### Optional genuine Dear ImGui overlay (desktop development builds)
+
+1. Install a version of [UImGui](https://github.com/psydack/uimgui) compatible with your Unity release and render pipeline, following its official setup. Assign the camera and required renderer feature. The renderer and native libraries are not bundled. The adapter was compile-checked against the actual ImGui.NET managed DLL in UImGui 7.1.0 at commit `f3d18ef6c13232f88e36c69e3f5f3190061f557e` (Unity/Fusion/UImGui event test doubles); for the same revision enter `https://github.com/psydack/uimgui.git#f3d18ef6c13232f88e36c69e3f5f3190061f557e` in Package Manager. Follow the upstream dependency and render pipeline instructions. Native runtime rendering has not been tested.
+2. Use **Tools > Photon VR V3 > Install Dear ImGui Adapter**. It creates one source file under Assets/PhotonVRV3Generated, refuses to overwrite existing code, and requires UImGui/ImGui.NET assemblies to be present.
+3. Add the generated PhotonVRDearImGui component to the GameObject with NetworkSession and SessionController. Assign the configured UImGui component, then enter Play Mode. The overlay renders inside UImGui's Layout event. Its five tabs use the same live actions as the built-in dashboard. Call Show() to reopen it if closed. Do not attach it to a production build; it also checks Debug.isDebugBuild.
+4. Check basic configuration, sign in using the configured development guest (opt-in), create a hidden test code at your desired capacity, join from a second authorized client, inspect occupancy, leave, rejoin, and test cancel during connection. Use the same fixed region. The standalone offline tests cannot prove live Photon service behavior or render pipeline compatibility.
+
+No server privileges, spoofed players, forced room limit overrides, or native SDK DLLs are shipped. Guest login and voice remain opt-in. Use the built-in dashboard if the external rendering package isn't installed.

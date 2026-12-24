@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 namespace UnityEngine {
     public class SerializeField : Attribute { }
     public class RangeAttribute : Attribute { public RangeAttribute(int min,int max){} }
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple=true)]
     public class RequireComponent : Attribute { public RequireComponent(Type t){} }
     public class Object {
         public bool Destroyed;
@@ -39,7 +40,7 @@ namespace UnityEngine {
     public struct Vector3 {public static Vector3 zero=>default;}
     public struct Quaternion {public static Quaternion identity=>default;}
     public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max);}
-    public static class Time {public static float unscaledTime;}
+    public static class Time {public static float unscaledTime,unscaledDeltaTime;}
     public static class Debug { public static bool isDebugBuild=true;public static void LogWarning(object o){}}
     public static class PlayerPrefs {
         static readonly Dictionary<string,string> values=new();public static string GetString(string k,string d)=>values.TryGetValue(k,out var v)?v:d;

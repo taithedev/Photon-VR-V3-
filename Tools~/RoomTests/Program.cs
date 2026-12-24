@@ -23,7 +23,7 @@ Throws<ArgumentException>(()=>RoomPolicy.NormalizeCode("room with spaces"),"inva
 Require(RoomPolicy.NormalizeSession(" Room-Case ",false)=="Room-Case","raw session names retain case");
 Require(RoomPolicy.NormalizeSession(null,false)==null,"null name selects random matchmaking");
 Throws<ArgumentException>(()=>RoomPolicy.NormalizeSession(null,true),"hidden room cannot be unnamed");
-Throws<ArgumentOutOfRangeException>(()=>RoomPolicy.ValidatePlayerCount(65),"invalid player count rejected");
+Throws<ArgumentOutOfRangeException>(()=>RoomPolicy.ValidatePlayerCount(256),"invalid player count rejected");
 Require(RoomPolicy.CreateIfMissing(true,null)&&!RoomPolicy.CreateIfMissing(false,null)&&!RoomPolicy.CreateIfMissing(true,false),"explicit client/shared policy");
 var s=Create();
 await s.JoinAsync(new PlayFabSession(),null);
@@ -76,4 +76,28 @@ Field(s,"enableVoice",true);
 await controller.ConnectAsync("VOICEOFF",true);
 Require(s.Connected&&!s.VoiceAvailable,"missing optional Voice component cannot block rooms or enable anonymous voice");
 await controller.DisconnectAsync();
+using(var dev = new DeveloperTools(s,controller)) {
+    Require(dev.Available && dev.CanConfigure,"dev dashboard ready offline");
+    Require(dev.SetCapacity(0) && RoomPolicy.ToFusionCapacity(0)==null,"zero selects Fusion default");
+    await dev.CodeRoom("DEFAULT",false);
+    Require(s.Connected && NetworkRunner.LastArgs.PlayerCount==null,"default capacity passed to actual start args");
+    Require(!dev.SetCapacity(20) && s.ConfiguredCapacity==0,"cannot modify capacity of connected room");
+    await dev.Leave();
+    Require(dev.SetCapacity(1),"single-player room capacity supported");
+    await dev.CodeRoom("SOLO",false);
+    Require(NetworkRunner.LastArgs.PlayerCount==1,"one-player capacity forwarded");
+    await dev.Leave();
+    Require(dev.SetCapacity(255),"maximum documented Fusion capacity");
+    await dev.CodeRoom("LARGE",true);
+    Require(NetworkRunner.LastArgs.PlayerCount==255 && NetworkRunner.LastArgs.EnableClientSessionCreation==false,"maximum forwarded without altering join-only policy");
+    await dev.Leave();
+    Require(!dev.SetCapacity(-1) && !dev.SetCapacity(256) && s.ConfiguredCapacity==255,"capacity bounds preserve previous configuration");
+    for(int i=0;i<80;i++) await dev.CodeRoom("bad code",false);
+    Require(dev.Events.Length==64,"bounded event history");
+    dev.ClearEvents();Require(dev.Events.Length==0,"local events clear");
+    Debug.isDebugBuild=false;
+    Require(!dev.Available && !dev.SetCapacity(10),"developer actions disabled in release");
+    await dev.PublicRoom();Require(!s.Connected,"release tools cannot connect");
+    Debug.isDebugBuild=true;
+}
 Console.WriteLine("ALL " + passed + " offline room/runner checks passed.");

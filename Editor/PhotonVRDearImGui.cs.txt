@@ -1,0 +1,92 @@
+// Optional genuine Dear ImGui adapter. Install UImGui and generate the .cs
+// file with Tools > Photon VR V3 > Install Dear ImGui Adapter.
+using ImGuiNET;
+using UImGui;
+using UnityEngine;
+using PhotonVR.V3;
+
+[RequireComponent(typeof(NetworkSession))]
+[RequireComponent(typeof(SessionController))]
+public sealed class PhotonVRDearImGui : MonoBehaviour {
+    [SerializeField] private UImGui.UImGui ui;
+    private DeveloperTools tools;
+    private string code = "";
+    private int capacity;
+    private bool visible = true;
+    private void OnEnable() {
+        if (!Debug.isDebugBuild || !ui) return;
+        tools = new DeveloperTools(GetComponent<NetworkSession>(),GetComponent<SessionController>());
+        capacity = tools.Session.ConfiguredCapacity;
+        ui.Layout += Draw;
+    }
+    private void OnDisable() {
+        if (ui) ui.Layout -= Draw;
+        tools?.Dispose();
+        tools=null;
+    }
+    public void Show() { visible=true; }
+    private void Draw(UImGui.UImGui current) {
+        if (!visible || tools==null || !tools.Available) return;
+        bool expanded=ImGui.Begin("Photon VR | Developer Studio",ref visible);
+        try {
+            if (!expanded) return;
+            var session=tools.Session;
+            var controller=tools.Controller;
+            ImGui.TextUnformatted(controller.State);
+            if (!ImGui.BeginTabBar("PhotonVRPages")) return;
+            try {
+                if(ImGui.BeginTabItem("Overview")) {
+                    try {
+                        ImGui.TextUnformatted(session.Connected?"Connected":"Offline");
+                        ImGui.TextUnformatted("Room: "+session.RoomName);
+                        ImGui.TextUnformatted("Region: "+session.Region);
+                        ImGui.TextUnformatted(session.Connected?$"Players: {session.PlayerCount}/{session.Capacity}":"Players: —");
+                        if(Time.unscaledDeltaTime>0) ImGui.TextUnformatted($"FPS: {1f/Time.unscaledDeltaTime:0}");
+                    } finally { ImGui.EndTabItem(); }
+                }
+                if(ImGui.BeginTabItem("Rooms")) {
+                    try {
+                        if(tools.CanConfigure) {
+                            ImGui.SliderInt("Next room capacity",ref capacity,0,RoomPolicy.MaxCapacity);
+                            ImGui.TextUnformatted("0 = Fusion project default (not unlimited)");
+                            if(ImGui.Button("Apply capacity")) tools.SetCapacity(capacity);
+                        } else ImGui.TextUnformatted("Leave the room before changing capacity.");
+                        if(tools.CanConnect) {
+                            ImGui.InputText("Room code",ref code,65);
+                            if(ImGui.Button("Public join/create")) _=tools.PublicRoom();
+                            if(ImGui.Button("Code join/create")) _=tools.CodeRoom(code,false);
+                            if(ImGui.Button("Code join only")) _=tools.CodeRoom(code,true);
+                            if(ImGui.Button("Rejoin")) _=tools.Rejoin();
+                        } else ImGui.TextUnformatted("Connection operation in progress");
+                        if(ImGui.Button("Cancel")) tools.Cancel();
+                        ImGui.SameLine();
+                        if(ImGui.Button("Leave")) _=tools.Leave();
+                    } finally { ImGui.EndTabItem(); }
+                }
+                if(ImGui.BeginTabItem("Identity & Voice")) {
+                    try {
+                        ImGui.TextUnformatted(controller.SignedIn?"Signed in":"Not signed in");
+                        if(tools.CanConnect&&!controller.SignedIn&&controller.DevelopmentLoginAllowed&&ImGui.Button("Development guest sign-in")) _=tools.SignIn();
+                        ImGui.TextUnformatted("Voice enabled: "+session.VoiceEnabled);
+                        ImGui.TextUnformatted("Voice available: "+session.VoiceAvailable);
+                    } finally { ImGui.EndTabItem(); }
+                }
+                if(ImGui.BeginTabItem("Diagnostics")) {
+                    try {
+                        if(ImGui.Button("Validate config")) tools.Validate();
+                        ImGui.TextUnformatted("Last room: "+session.LastRoom);
+                        ImGui.TextUnformatted("Last region: "+session.LastRegion);
+                    } finally { ImGui.EndTabItem(); }
+                }
+                if(ImGui.BeginTabItem("Events")) {
+                    try {
+                        if(ImGui.Button("Clear history")) tools.ClearEvents();
+                        foreach(string entry in tools.Events) ImGui.TextUnformatted(entry);
+                    } finally { ImGui.EndTabItem(); }
+                }
+            } finally { ImGui.EndTabBar(); }
+            ImGui.Separator();
+            ImGui.TextUnformatted(tools.Result);
+        } finally { ImGui.End(); }
+    }
+}
