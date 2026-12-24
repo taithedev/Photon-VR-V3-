@@ -10,6 +10,7 @@ namespace PhotonVR.V3 {
     public sealed class SessionController : MonoBehaviour {
         [SerializeField] private string titleId;
         [SerializeField] private bool allowDevelopmentGuest;
+        [SerializeField] private string developmentGuestProfile="default";
         private PlayFabSession identity;
         private NetworkSession session;
         private CancellationTokenSource operation;
@@ -19,6 +20,12 @@ namespace PhotonVR.V3 {
         public bool Busy => busy || disconnecting || (session && session.Busy);
         public bool SignedIn => identity != null;
         public bool DevelopmentLoginAllowed => allowDevelopmentGuest && Debug.isDebugBuild;
+        public string DevelopmentGuestProfile => developmentGuestProfile;
+        public void SetDevelopmentGuestProfile(string profile) {
+            if(!DevelopmentLoginAllowed||SignedIn||Busy||Session.Connected)throw new InvalidOperationException("Set a guest profile before signing in (development only).");
+            developmentGuestProfile=RoomPolicy.NormalizeGuestProfile(profile);
+            SetState("Development guest profile selected");
+        }
         public void SetRoomCapacity(int count) {
             if (Busy || destroyed) throw new InvalidOperationException("Wait for the current operation.");
             Session.SetCapacity(count);
@@ -48,7 +55,9 @@ namespace PhotonVR.V3 {
             if (identity != null) return true;
             if (!allowDevelopmentGuest || !Debug.isDebugBuild) { SetState("Sign in required"); return false; }
             SetState("Signing in");
-            var key = "PhotonVRV3.Guest." + titleId;
+            string profile=RoomPolicy.NormalizeGuestProfile(developmentGuestProfile);
+            // Preserve earlier default guest identity while allowing separate test accounts.
+            var key = "PhotonVRV3.Guest." + titleId + (profile=="default"?"":"."+profile);
             var id = PlayerPrefs.GetString(key,"");
             if (string.IsNullOrEmpty(id)) {
                 id = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");

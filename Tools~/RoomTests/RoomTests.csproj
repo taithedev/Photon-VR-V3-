@@ -4,6 +4,10 @@
     <Nullable>disable</Nullable><NoWarn>CS0649;CS0414</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Runtime/VRPlayer.cs" Link="VRPlayer.cs" />
+    <Compile Include="../../Runtime/LocalVRRig.cs" Link="LocalVRRig.cs" />
+    <Compile Include="../../Runtime/AvatarIdentity.cs" Link="AvatarIdentity.cs" />
+    <Compile Include="../../Runtime/AvatarNamePolicy.cs" Link="AvatarNamePolicy.cs" />
     <Compile Include="../../Runtime/DeveloperTools.cs" Link="DeveloperTools.cs" />
     <Compile Include="../../Runtime/RoomPolicy.cs" Link="RoomPolicy.cs" />
     <Compile Include="../../Runtime/NetworkSession.cs" Link="NetworkSession.cs" />

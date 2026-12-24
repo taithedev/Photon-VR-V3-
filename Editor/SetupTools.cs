@@ -19,12 +19,54 @@ namespace PhotonVR.V3.Editor {
             try{
                 player.AddComponent<NetworkObject>();player.AddComponent<NetworkTransform>();
                 var rig=player.AddComponent<VRPlayer>();
-                player.AddComponent<Wardrobe>();player.AddComponent<PlayerAppearance>();
-                var h=Child(player.transform,"Head");var l=Child(player.transform,"LeftHand");var r=Child(player.transform,"RightHand");
+                var wardrobeComponent=player.AddComponent<Wardrobe>();
+                var appearance=player.AddComponent<PlayerAppearance>();
+                var identity=player.AddComponent<AvatarIdentity>();
+                var h=Child(player.transform,"Head");
+                var b=Child(player.transform,"Body");b.localPosition=new Vector3(0,-.43f,0);
+                var l=Child(player.transform,"LeftHand");l.localPosition=new Vector3(-.43f,-.36f,.12f);
+                var r=Child(player.transform,"RightHand");r.localPosition=new Vector3(.43f,-.36f,.12f);
+                var headMesh=Visual(h,"VRHead",PrimitiveType.Sphere,new Vector3(.32f,.37f,.30f));
+                var bodyMesh=Visual(b,"VRBody",PrimitiveType.Capsule,new Vector3(.43f,.30f,.31f));
+                var leftMesh=Visual(l,"VRHand",PrimitiveType.Sphere,new Vector3(.16f,.19f,.13f));
+                var rightMesh=Visual(r,"VRHand",PrimitiveType.Sphere,new Vector3(.16f,.19f,.13f));
+                var hatSlot=Child(h,"HeadCosmetics");
+                Child(h,"FaceCosmetics");Child(b,"BodyCosmetics");Child(b,"BackCosmetics");
+                Child(l,"LeftHandCosmetics");Child(l,"LeftTarget");
+                Child(r,"RightHandCosmetics");Child(r,"RightTarget");Child(b,"BadgeCosmetics");
+                var hat=Visual(hatSlot,"Demo Halo",PrimitiveType.Cylinder,new Vector3(.34f,.035f,.34f));
+                hat.transform.localPosition=new Vector3(0,.23f,0);hat.SetActive(false);
+                var labelRoot=Child(player.transform,"PlayerName");
+                labelRoot.localPosition=new Vector3(0,.31f,0);
+                var label=labelRoot.gameObject.AddComponent<TextMesh>();
+                label.text="PlayerName";label.fontSize=64;label.characterSize=.03f;
+                label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;label.richText=false;label.color=Color.white;
+                labelRoot.gameObject.AddComponent<AvatarNameBillboard>();
                 var so=new SerializedObject(rig);
                 so.FindProperty("head").objectReferenceValue=h;
+                so.FindProperty("body").objectReferenceValue=b;
                 so.FindProperty("leftHand").objectReferenceValue=l;
-                so.FindProperty("rightHand").objectReferenceValue=r;so.ApplyModifiedPropertiesWithoutUndo();
+                so.FindProperty("rightHand").objectReferenceValue=r;
+                var hidden=so.FindProperty("localHiddenObjects");hidden.arraySize=2;
+                hidden.GetArrayElementAtIndex(0).objectReferenceValue=headMesh;
+                hidden.GetArrayElementAtIndex(1).objectReferenceValue=bodyMesh;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var skin=new SerializedObject(appearance);
+                var colors=skin.FindProperty("tintTargets");colors.arraySize=4;
+                var meshes=new[]{headMesh,bodyMesh,leftMesh,rightMesh};
+                for(int i=0;i<meshes.Length;i++)colors.GetArrayElementAtIndex(i).objectReferenceValue=meshes[i].GetComponent<Renderer>();
+                skin.FindProperty("colorProperty").stringValue="_Color";skin.ApplyModifiedPropertiesWithoutUndo();
+                var nameConfig=new SerializedObject(identity);
+                nameConfig.FindProperty("nameText").objectReferenceValue=label;nameConfig.ApplyModifiedPropertiesWithoutUndo();
+                var wardrobeConfig=new SerializedObject(wardrobeComponent);
+                var items=wardrobeConfig.FindProperty("items");items.arraySize=1;
+                var item=items.GetArrayElementAtIndex(0);
+                item.FindPropertyRelative("id").stringValue="demo-halo";
+                item.FindPropertyRelative("displayName").stringValue="Demo Halo";
+                item.FindPropertyRelative("slot").enumValueIndex=(int)CosmeticSlot.Head;
+                item.FindPropertyRelative("visual").objectReferenceValue=hat;
+                item.FindPropertyRelative("requiresEntitlement").boolValue=false;
+                wardrobeConfig.ApplyModifiedPropertiesWithoutUndo();
                 var runnerComponent=runner.AddComponent<NetworkRunner>();
                 runner.AddComponent<NetworkSceneManagerDefault>();
                 AddType(runner,"FusionVoiceClient");
@@ -36,8 +78,9 @@ namespace PhotonVR.V3.Editor {
                     if(tx!=null){tx.boolValue=false;rs.ApplyModifiedPropertiesWithoutUndo();}
                     else Debug.LogWarning("Set Recorder Transmit Enabled OFF before testing.");
                 }
-                var audio=h.gameObject.AddComponent<AudioSource>();audio.spatialBlend=1;audio.minDistance=1;audio.maxDistance=18;audio.playOnAwake=false;
-                AddType(h.gameObject,"Speaker");
+                var speaker=Child(h,"Speaker");
+                var audio=speaker.gameObject.AddComponent<AudioSource>();audio.spatialBlend=1;audio.minDistance=1;audio.maxDistance=18;audio.playOnAwake=false;
+                AddType(speaker.gameObject,"Speaker");
                 var p=PrefabUtility.SaveAsPrefabAsset(player,playerPath);
                 var n=PrefabUtility.SaveAsPrefabAsset(runner,runnerPath);
                 var session=new GameObject("Photon VR V3");
@@ -79,6 +122,11 @@ namespace PhotonVR.V3.Editor {
             component.PrepareHierarchy();EditorUtility.SetDirty(component);
             PrefabUtility.RecordPrefabInstancePropertyModifications(component);
             if(go.scene.IsValid())UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(go.scene);
+        }
+        private static GameObject Visual(Transform parent,string name,PrimitiveType shape,Vector3 scale){
+            var visual=GameObject.CreatePrimitive(shape);visual.name=name;visual.transform.SetParent(parent,false);visual.transform.localScale=scale;
+            var collider=visual.GetComponent<Collider>();if(collider)UnityEngine.Object.DestroyImmediate(collider);
+            return visual;
         }
         private static Transform Child(Transform root,string name){var g=new GameObject(name);g.transform.SetParent(root,false);return g.transform;}
         private static Component AddType(GameObject root,string name){

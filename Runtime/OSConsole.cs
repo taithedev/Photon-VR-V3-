@@ -32,6 +32,16 @@ namespace PhotonVR.V3 {
                 ? session.RoomName+" / "+session.Region+" / "+session.PlayerCount+"/"+session.Capacity
                 : "Not in a room");
             Register("status",_=>output=controller?controller.State:"No controller");
+            Register("name",a=>{
+                if(a.Length<2||!LocalVRRig.Current){output="NAME <LABEL> (local rig required)";return;}
+                LocalVRRig.Current.DisplayName=string.Join(" ",a,1,a.Length-1);
+                output="Display name updated: "+LocalVRRig.Current.DisplayName;
+            });
+            Register("capacity",a=>{
+                if(a.Length!=2||!int.TryParse(a[1],out int count)||!controller){output="CAPACITY 0-255";return;}
+                try{controller.SetRoomCapacity(count);output=count==0?"Fusion default capacity":"Next room capacity: "+count;}
+                catch(Exception error){output=error.Message;}
+            });
             Register("color",a=>{
                 if(a.Length!=4||!byte.TryParse(a[1],out var r)||!byte.TryParse(a[2],out var g)||!byte.TryParse(a[3],out var b)){output="COLOR 0-255 0-255 0-255";return;}
                 var p=Local();var appearance=p?p.GetComponent<PlayerAppearance>():null;

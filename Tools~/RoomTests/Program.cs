@@ -100,4 +100,43 @@ using(var dev = new DeveloperTools(s,controller)) {
     await dev.PublicRoom();Require(!s.Connected,"release tools cannot connect");
     Debug.isDebugBuild=true;
 }
+Require(AvatarNamePolicy.Normalize("  Tai   - Dev <b>")== "Tai - Dev b","display name strips markup and collapses spaces");
+Require(AvatarNamePolicy.Normalize("❤️")== "Player" && AvatarNamePolicy.Normalize(new string('a',100)).Length==24,"display name safe fallback and length");
+var rigGo = new GameObject();var rig = rigGo.AddComponent<LocalVRRig>();
+rig.head=new GameObject().transform;rig.head.position=new Vector3(2,1.7f,3);
+rig.leftHand=new GameObject().transform;rig.leftHand.position=new Vector3(1.6f,1.5f,3.3f);
+rig.rightHand=new GameObject().transform;rig.rightHand.position=new Vector3(2.4f,1.5f,3.3f);
+rig.DisplayName="Tai Test";Invoke(rig,"OnEnable");
+var av=new GameObject(); var obj=av.AddComponent<NetworkObject>();var pose=av.AddComponent<VRPlayer>();
+pose.Runner=new GameObject().AddComponent<NetworkRunner>();pose.Runner.GameMode=GameMode.Shared;
+var avatarHead=new GameObject().transform;var avatarBody=new GameObject().transform;var avatarLeft=new GameObject().transform;
+Field(pose,"head",avatarHead);Field(pose,"body",avatarBody);Field(pose,"leftHand",avatarLeft);
+pose.Spawned();pose.FixedUpdateNetwork();
+Require(av.transform.position==rig.head.position && pose.LeftPosition==rig.leftHand.position-rig.head.position,"Shared pose follows local tracking at simulation tick");
+Require(pose.BodyPosition==rig.BodyPosition-rig.head.position,"body fallback is replicated");
+pose.Render();Require(avatarHead.position==rig.head.position&&avatarLeft.position==rig.leftHand.position,"local rendering uses latest tracking without network smoothing");
+var priorHead=av.transform.position;rig.leftHand.position=new Vector3(500,0,0);pose.FixedUpdateNetwork();
+Require(av.transform.position==priorHead&&pose.LeftPosition.sqrMagnitude<9,"implausible tracking samples rejected");
+rig.leftHand.position=new Vector3(1.6f,1.5f,3.3f);
+obj.HasStateAuthority=false;rig.head.position=new Vector3(3,1,3);pose.FixedUpdateNetwork();
+Require(av.transform.position==priorHead,"proxy cannot publish local pose");
+obj.HasStateAuthority=true;rig.TrackingValid=false;pose.FixedUpdateNetwork();
+Require(av.transform.position==priorHead,"untracked rig does not publish");
+rig.TrackingValid=true;
+var ident=av.AddComponent<AvatarIdentity>();ident.Runner=pose.Runner;ident.Spawned();ident.FixedUpdateNetwork();
+Require(ident.DisplayName=="Tai Test","shared local display label replicated");
+obj.HasStateAuthority=false;rig.DisplayName="Other";ident.FixedUpdateNetwork();
+Require(ident.DisplayName=="Tai Test","remote avatar label cannot be overwritten by local rig");
+Invoke(rig,"OnDisable");
+Require(RoomPolicy.NormalizeGuestProfile(" Client_B ")=="client_b","canonical guest profile");
+Throws<ArgumentException>(()=>RoomPolicy.NormalizeGuestProfile("bad.profile"),"invalid guest profile refused");
+async Task<string> LoginProfile(string profile){
+    var temp=Create();var ctl=temp.gameObject.AddComponent<SessionController>();Invoke(ctl,"Awake");
+    Field(ctl,"allowDevelopmentGuest",true);Field(ctl,"titleId","fixture");ctl.SetDevelopmentGuestProfile(profile);
+    Require(await ctl.DevelopmentLoginAsync(),"development login "+profile);
+    Throws<InvalidOperationException>(()=>ctl.SetDevelopmentGuestProfile("other"),"cannot change authenticated identity profile");
+    return PlayFabSession.LastGuestId;
+}
+string aId=await LoginProfile("editor"),bId=await LoginProfile("standalone"),again=await LoginProfile("editor");
+Require(aId!=bId&&aId==again,"separate profiles persist independent test identities");
 Console.WriteLine("ALL " + passed + " offline room/runner checks passed.");

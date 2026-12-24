@@ -26,7 +26,7 @@ namespace PhotonVR.V3 {
             if(!ready||(applied&&previous.Equals(Tint)))return;previous=Tint;applied=true;
             if(block==null)block=new MaterialPropertyBlock();
             if(tintTargets==null)return;
-            foreach(var target in tintTargets)if(target){target.GetPropertyBlock(block);block.SetColor(colorProperty,Tint);target.SetPropertyBlock(block);}
+            foreach(var target in tintTargets)if(target){target.GetPropertyBlock(block);block.SetColor(colorProperty,Tint);block.SetColor("_Color",Tint);block.SetColor("_BaseColor",Tint);target.SetPropertyBlock(block);}
         }
     }
 }

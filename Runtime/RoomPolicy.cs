@@ -35,6 +35,13 @@ namespace PhotonVR.V3 {
         // Fusion null means project default, not an unlimited room.
         public static int? ToFusionCapacity(int count) => ValidatePlayerCount(count) == 0 ? (int?)null : count;
 
+        public static string NormalizeGuestProfile(string input) {
+            string profile=string.IsNullOrWhiteSpace(input)?"default":input.Trim().ToLowerInvariant();
+            if(profile.Length>24)throw new ArgumentException("Guest profile must be 1-24 characters.");
+            foreach(char c in profile)if(!(c>='a'&&c<='z')&&!(c>='0'&&c<='9')&&c!='-'&&c!='_')
+                throw new ArgumentException("Guest profile uses letters, digits, '-' or '_'.");
+            return profile;
+        }
         public static bool CreateIfMissing(bool shared, bool? requested) => requested ?? shared;
         public static bool SameRegion(string previous, string configured) =>
             !string.IsNullOrWhiteSpace(previous) && !string.IsNullOrWhiteSpace(configured) &&

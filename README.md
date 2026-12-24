@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.3.1--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.4.0--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,7 +23,7 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (38 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (57 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
@@ -33,13 +33,13 @@ One modular package. Your game, your rules.
 | **PlayFab identity** | Player sign-in integration and app-specific Photon authentication tokens. |
 | **Photon Voice** | Optional voice bridge, spatial audio starter setup and microphone opt-in. |
 | **EasyNetwork** | Replicate a root object and child transforms, with configurable interaction permissions. |
-| **VR player** | Customizable network avatar with tracked head and hands, color and cosmetics. |
+| **VR player** | PUN-style Head, Body, LeftHand, RightHand, player name, four tint renderers, seven cosmetic anchors and owner-only pose updates. |
 | **Wardrobe** | Physical wardrobe station, item previews, seven cosmetic slots and up to 64 entries. |
 | **O S** | World-space terminal with a physical keyboard, room controls and extensible commands. |
 | **HandTag** | Configurable hand and finger interaction labels, including `FC`. |
 | **Global state** | Read-only HTTPS JSON feed for information shared across sessions. |
 | **Developer Studio** | Five pages of live room, identity, voice, diagnostic and event tools in Unity IMGUI, plus an optional genuine Dear ImGui overlay. |
-| **Editor tools** | Generate starter prefabs and lobby objects directly from the Unity menu. |
+| **Editor tools** | Setup Wizard, starter rig/prefab generator and separate Multiplayer Lab scene generator. |
 
 ## ▸ Getting started
 
@@ -297,3 +297,7 @@ Build multiplayer worlds your way.
 ## Developer Studio
 
 Open **Tools > Photon VR V3 > Developer Dashboard** in Unity Play Mode. Set capacity from 1–255 or 0 for the Fusion project default, create/find hidden rooms, join public rooms, cancel, leave and rejoin. [Optional Dear ImGui integration and setup](SETUP.md#6-developer-studio-imgui--dear-imgui).
+
+## Multiplayer Lab
+
+Open **Tools > Photon VR V3 > Setup Wizard** or **Create Multiplayer Demo Scene** to generate a separate saved test scene, original modular graybox avatar, local tracking rig, lobby, wardrobe, desktop controls and live room panel. [Rig and demo walkthrough](SETUP.md#7-pun-style-rig-and-multiplayer-lab-04-preview). Upgrade all clients together.

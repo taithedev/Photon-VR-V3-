@@ -10,7 +10,7 @@ namespace UnityEngine {
     public class SerializeField : Attribute { }
     public class RangeAttribute : Attribute { public RangeAttribute(int min,int max){} }
     [AttributeUsage(AttributeTargets.Class, AllowMultiple=true)]
-    public class RequireComponent : Attribute { public RequireComponent(Type t){} }
+    public class RequireComponent : Attribute { public RequireComponent(Type t){} public RequireComponent(Type t,Type u){} }
     public class Object {
         public bool Destroyed;
         public static implicit operator bool(Object o) => o is not null && !o.Destroyed;
@@ -25,22 +25,40 @@ namespace UnityEngine {
         public GameObject gameObject;
         public Transform transform=>gameObject.transform;
         public T GetComponent<T>() where T:Component=>gameObject.GetComponent<T>();
+        public T[] GetComponentsInChildren<T>(bool inactive=false) where T:Component=>gameObject.GetComponentsInChildren<T>(inactive);
     }
     public class Behaviour:Component { public bool enabled=true; }
     public class MonoBehaviour:Behaviour {}
-    public class Transform:Component { public Transform parent; public Vector3 position; public Quaternion rotation=Quaternion.identity; }
+    public class Transform:Component { public Transform parent; public Vector3 position,eulerAngles; public Quaternion rotation=Quaternion.identity; public void SetPositionAndRotation(Vector3 p,Quaternion q){position=p;rotation=q;} }
     public class GameObject:Object {
-        public readonly List<Component> Components=new();
+        public readonly List<Component> Components=new(); public bool activeSelf=true; public void SetActive(bool b){activeSelf=b;}
         public Transform transform {get;}
         public GameObject(){transform=new Transform{gameObject=this};Components.Add(transform);}
         public T AddComponent<T>() where T:Component,new(){var c=new T{gameObject=this};Components.Add(c);return c;}
         public T GetComponent<T>() where T:Component=>Components.OfType<T>().FirstOrDefault();
         public T[] GetComponentsInChildren<T>(bool includeInactive) where T:Component=>Components.OfType<T>().ToArray();
     }
-    public struct Vector3 {public static Vector3 zero=>default;}
-    public struct Quaternion {public static Quaternion identity=>default;}
-    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max);}
-    public static class Time {public static float unscaledTime,unscaledDeltaTime;}
+    public record struct Vector3(float x,float y,float z) {
+        public static Vector3 zero=>default; public static Vector3 down=>new(0,-1,0);
+        public float sqrMagnitude=>x*x+y*y+z*z;
+        public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);
+        public static Vector3 operator -(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
+        public static Vector3 operator *(Vector3 a,float b)=>new(a.x*b,a.y*b,a.z*b);
+        public static Vector3 Lerp(Vector3 a,Vector3 b,float t)=>a+(b-a)*t;
+        public static Vector3 MoveTowards(Vector3 a,Vector3 b,float limit){var d=b-a;var mag=MathF.Sqrt(d.sqrMagnitude);return mag<=limit?b:a+d*(limit/mag);}
+    }
+    public record struct Quaternion(float x,float y,float z,float w) {
+        public static Quaternion identity=>new(0,0,0,1);
+        public Quaternion normalized=>this;
+        public static Quaternion Euler(float x,float y,float z)=>identity;
+        public static float Dot(Quaternion a,Quaternion b)=>a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w;
+        public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>b;
+    }
+    public class TextMesh:Component {public string text;public bool richText;}
+    public class AudioSource:Component {public bool mute;}
+
+    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max); public static float Max(float a,float b)=>MathF.Max(a,b);public static float Abs(float x)=>MathF.Abs(x);public static float Exp(float x)=>MathF.Exp(x);}
+    public static class Time {public static float unscaledTime,unscaledDeltaTime,deltaTime;}
     public static class Debug { public static bool isDebugBuild=true;public static void LogWarning(object o){}}
     public static class PlayerPrefs {
         static readonly Dictionary<string,string> values=new();public static string GetString(string k,string d)=>values.TryGetValue(k,out var v)?v:d;
@@ -66,10 +84,25 @@ namespace Fusion {
     using UnityEngine.SceneManagement;
     public enum GameMode {Shared,Host,Client,Server}
     public enum ShutdownReason {Ok,GameNotFound,Error}
-    public readonly record struct PlayerRef(int Value);
+    public readonly record struct PlayerRef(int Value){public static PlayerRef None=>default;}
     public struct SceneRef {public static SceneRef FromIndex(int index)=>default;}
     public struct NetworkSceneInfo {public void AddSceneRef(SceneRef scene,LoadSceneMode mode){}}
-    public class NetworkObject:Component {public bool HasStateAuthority=true;}
+    public class NetworkObject:Component {public bool HasStateAuthority=true,HasInputAuthority=true;public PlayerRef StateAuthority=new(1),InputAuthority=new(1);}
+    public class NetworkTransform:Component {}
+    public class NetworkBehaviour:MonoBehaviour {
+        public NetworkRunner Runner;
+        public NetworkObject Object=>GetComponent<NetworkObject>();
+        public virtual void Spawned(){} public virtual void Despawned(NetworkRunner runner,bool hasState){}
+        public virtual void Render(){} public virtual void FixedUpdateNetwork(){}
+    }
+    public class NetworkedAttribute:Attribute {}
+    public class CapacityAttribute:Attribute {public CapacityAttribute(int n){}}
+    public enum RpcSources {All} public enum RpcTargets {StateAuthority} public enum RpcHostMode {SourceIsHostPlayer} public enum RpcChannel {Unreliable}
+    public class RpcAttribute:Attribute {public RpcAttribute(RpcSources s,RpcTargets t){} public RpcHostMode HostMode;public RpcChannel Channel;}
+    public struct RpcInfo {public PlayerRef Source;}
+    public struct TickTimer {public bool ExpiredOrNotRunning(NetworkRunner n)=>true;public static TickTimer CreateFromTicks(NetworkRunner n,int t)=>default;public static TickTimer CreateFromSeconds(NetworkRunner n,float s)=>default;}
+    public struct NetworkBool {private bool value;public static implicit operator bool(NetworkBool b)=>b.value;public static implicit operator NetworkBool(bool b)=>new NetworkBool{value=b};}
+
     public class NetworkSceneManagerDefault:Component {}
     public class SessionInfo {public string Name="RANDOM",Region="us";public int PlayerCount=1,MaxPlayers=10;public bool IsVisible=true;}
     public class StartGameArgs {
@@ -84,7 +117,7 @@ namespace Fusion {
         public static int ShutdownCalls, SpawnCalls;
         public static bool FailSpawn;
         public SessionInfo SessionInfo=new();
-        public bool IsRunning,IsStarting,IsShutdown,ProvideInput;
+        public bool IsRunning,IsStarting,IsShutdown,ProvideInput; public float DeltaTime=1f/60;
         public bool CanSpawn=>IsRunning;
         public GameMode GameMode;
         public bool IsServer=>GameMode==GameMode.Host||GameMode==GameMode.Server;
@@ -118,9 +151,9 @@ namespace Fusion {
 namespace PhotonVR.V3 {
     public class PlayFabSession {
         public string PlayerId="fixture-user";
-        public static Func<CancellationToken,Task<PlayFabSession>> LoginHook;
+        public static Func<CancellationToken,Task<PlayFabSession>> LoginHook; public static string LastGuestId;
         public static Func<CancellationToken,Task<object>> AuthHook;
-        public static Task<PlayFabSession> LoginGuestAsync(string title,string id,CancellationToken ct=default)=>LoginHook?.Invoke(ct)??Task.FromResult(new PlayFabSession());
+        public static Task<PlayFabSession> LoginGuestAsync(string title,string id,CancellationToken ct=default){LastGuestId=id;return LoginHook?.Invoke(ct)??Task.FromResult(new PlayFabSession());}
         public Task<object> FusionAuthAsync(string app,CancellationToken ct=default)=>AuthHook?.Invoke(ct)??Task.FromResult<object>(new object());
         public Task<string> GetPhotonTokenAsync(string app,CancellationToken ct=default)=>Task.FromResult("fixture-token");
     }
