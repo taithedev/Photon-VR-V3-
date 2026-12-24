@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.2.1--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.3.0--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,13 +23,13 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. SDK compatibility, live authentication and multiplayer behavior must be verified before shipping.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (25 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
 | System | What it does |
 | :--- | :--- |
-| **Fusion networking** | Shared sessions, host/client connection API, player spawning and room management. |
+| **Fusion networking** | Shared sessions, explicit public/hidden/join-only rooms, cancellation, reconnect, player spawning and room details. |
 | **PlayFab identity** | Player sign-in integration and app-specific Photon authentication tokens. |
 | **Photon Voice** | Optional voice bridge, spatial audio starter setup and microphone opt-in. |
 | **EasyNetwork** | Replicate a root object and child transforms, with configurable interaction permissions. |
@@ -77,7 +77,7 @@ Alternatively, [download the .unitypackage release](https://github.com/taithedev
 - [ ] Enter the PlayFab Title ID on `SessionController`.
 - [ ] Add `LocalVRRig` to your XR rig and assign head and hand anchors.
 - [ ] Add the scene to Build Settings, rebuild the Fusion prefab table and save your scene.
-- [ ] Configure voice components, start with transmission disabled and test player opt-in.
+- [ ] Voice is optional and off by default; enable it only after configuring the Fusion Voice add-on. Use **Tools > Photon VR V3 > Validate Scene Setup** before testing.
 
 Generated assets are placed in `Assets/PhotonVRV3Generated/`. Customize the player prefab, terminal and wardrobe for your own game.
 
@@ -217,6 +217,10 @@ A customizable in-world interface for multiplayer controls.
 | :--- | :--- |
 | `PUBLIC` | Find or join a public session |
 | `JOIN CODE` | Join/create a hidden code room |
+| FIND CODE | Join an existing hidden code room only (never creates) |
+| ROOM | Show room name, region and player count |
+| REJOIN | Join the last room only, using the same configured fixed region |
+| CANCEL | Cancel an in-progress connection |
 | `LEAVE` | Disconnect |
 | `STATUS` | Display connection status |
 | `COLOR 120 80 255` | Request a player color change |
@@ -224,7 +228,7 @@ A customizable in-world interface for multiplayer controls.
 | `HELP` | List commands |
 | `CLEAR` | Clear output |
 
-Hidden code rooms are not password-protected. Players need compatible builds and the same region.
+Hidden code rooms are not password-protected. Players need compatible builds and the same region. Set a matching **Fixed Region** in Fusion Realtime Settings for reliable named joins. Rejoin explicitly uses the prior room name and does not create a replacement room.
 
 Extend the world-space terminal with `OSConsole.Register(name, handler)`. The separate `OSTerminal` component provides a developer debug overlay. Neither executes arbitrary shell commands or remote code.
 
@@ -265,7 +269,8 @@ Photon-VR-V3/
 | Area | Current status |
 | :--- | :--- |
 | Core package, editor generators, networking and lobby systems | Source implemented |
-| Interaction policy and hand tag tests | Test cases included; not run in Unity |
+| Room policy and runner lifecycle | 25 offline C# regression checks passed against SDK test doubles |
+| Unity EditMode tests | Room, interaction policy and hand tag cases included; not run in Unity |
 | SDK import, Fusion weaving, two-client testing and headset builds | Not yet verified |
 | Dedicated server hosting and trusted inventory validation | Not included |
 | Persistent wardrobe, writable global objects and production moderation | Not included |

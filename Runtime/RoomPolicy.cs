@@ -1,0 +1,39 @@
+using System;
+
+namespace PhotonVR.V3 {
+    // Pure validation: no network operation happens until the request is valid.
+    public static class RoomPolicy {
+        public const int MaxNameLength = 64;
+        public static string NormalizeCode(string input) {
+            if (string.IsNullOrWhiteSpace(input)) throw new ArgumentException("Enter a room code.");
+            string code = input.Trim().ToUpperInvariant();
+            if (code.Length > MaxNameLength) throw new ArgumentException("Room code is too long.");
+            foreach (char c in code)
+                if (!(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && c != '-' && c != '_')
+                    throw new ArgumentException("Room codes use letters, digits, '-' or '_'.");
+            return code;
+        }
+
+        // Raw named sessions are case-sensitive (e.g. a random session we are rejoining).
+        public static string NormalizeSession(string input, bool hidden) {
+            string name = string.IsNullOrWhiteSpace(input) ? null : input.Trim();
+            if (hidden && name == null) throw new ArgumentException("Enter a hidden room name.");
+            if (name != null) {
+                if (name.Length > MaxNameLength) throw new ArgumentException("Room name is too long.");
+                foreach (char c in name)
+                    if (char.IsControl(c)) throw new ArgumentException("Room name contains invalid characters.");
+            }
+            return name;
+        }
+
+        public static int ValidatePlayerCount(int count) {
+            if (count < 2 || count > 64) throw new ArgumentOutOfRangeException(nameof(count),"Player count must be 2-64.");
+            return count;
+        }
+
+        public static bool CreateIfMissing(bool shared, bool? requested) => requested ?? shared;
+        public static bool SameRegion(string previous, string configured) =>
+            !string.IsNullOrWhiteSpace(previous) && !string.IsNullOrWhiteSpace(configured) &&
+            string.Equals(previous.Trim(), configured.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+}

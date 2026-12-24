@@ -7,6 +7,10 @@ namespace PhotonVR.V3.Editor {
     public static class SetupTools {
         [MenuItem("Tools/Photon VR V3/Create Starter Prefabs")]
         public static void Generate(){
+            if (UnityEngine.Object.FindObjectOfType<NetworkSession>() != null) {
+                EditorUtility.DisplayDialog("Photon VR V3","A NetworkSession already exists in this scene. Select and configure it instead of creating a duplicate.","OK");
+                return;
+            }
             const string dir="Assets/PhotonVRV3Generated";
             if(!AssetDatabase.IsValidFolder(dir))AssetDatabase.CreateFolder("Assets","PhotonVRV3Generated");
             var playerPath=AssetDatabase.GenerateUniqueAssetPath(dir+"/VRPlayer.prefab");
@@ -41,13 +45,31 @@ namespace PhotonVR.V3.Editor {
                 var config=new SerializedObject(session.AddComponent<NetworkSession>());
                 config.FindProperty("runnerPrefab").objectReferenceValue=n.GetComponent<NetworkRunner>();
                 config.FindProperty("playerPrefab").objectReferenceValue=p.GetComponent<NetworkObject>();
+                config.FindProperty("enableVoice").boolValue=false;
                 config.ApplyModifiedPropertiesWithoutUndo();
                 var controller=session.AddComponent<SessionController>();
-                session.AddComponent<OSTerminal>();
+                var debugTerminal=session.AddComponent<OSTerminal>();
+                var debugConfig=new SerializedObject(debugTerminal);
+                debugConfig.FindProperty("session").objectReferenceValue=session.GetComponent<NetworkSession>();
+                debugConfig.ApplyModifiedPropertiesWithoutUndo();
                 LobbyTools.Build(session.GetComponent<NetworkSession>(),controller);
                 Selection.activeGameObject=session;
-                Debug.Log("Starter prefabs created. Configure App IDs, voice and Fusion weaving; rebuild object table.");
+                EditorUtility.SetDirty(session);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(session.scene);
+                Debug.Log("Starter prefabs created. Configure Fusion App ID and PlayFab identity; rebuild the Fusion prefab table. Voice is optional and disabled initially.");
             }finally{UnityEngine.Object.DestroyImmediate(player);UnityEngine.Object.DestroyImmediate(runner);}
+        }
+        [MenuItem("Tools/Photon VR V3/Validate Scene Setup")]
+        public static void ValidateScene() {
+            var session=UnityEngine.Object.FindObjectOfType<NetworkSession>();
+            if(!session){EditorUtility.DisplayDialog("Photon VR V3","Create Starter Prefabs first.","OK");return;}
+            try {
+                session.ValidateConfiguration();
+                EditorUtility.DisplayDialog("Photon VR V3","Basic scene setup is valid. Confirm Fusion weaving, prefab registration and PlayFab authentication before multiplayer testing.","OK");
+            } catch(Exception error) {
+                EditorUtility.DisplayDialog("Photon VR V3",error.Message,"OK");
+                Selection.activeGameObject=session.gameObject;
+            }
         }
         [MenuItem("GameObject/Photon VR V3/Prepare EasyNetwork",false,30)]
         private static void Prepare(){
@@ -63,7 +85,7 @@ namespace PhotonVR.V3.Editor {
             var type=AppDomain.CurrentDomain.GetAssemblies().SelectMany(a=>{
                 try{return a.GetTypes();}catch(System.Reflection.ReflectionTypeLoadException e){return e.Types.Where(t=>t!=null).ToArray();}
             }).FirstOrDefault(t=>t.Name==name&&typeof(Component).IsAssignableFrom(t)&&t.Namespace!=null&&t.Namespace.StartsWith("Photon.Voice",StringComparison.Ordinal));
-            if(type==null){Debug.LogWarning("Optional Voice component not installed: "+name);return null;}
+            if(type==null)return null;
             return root.GetComponent(type)??root.AddComponent(type);
         }
     }

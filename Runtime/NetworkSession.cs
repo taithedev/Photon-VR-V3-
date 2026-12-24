@@ -4,95 +4,270 @@ using System.Threading;
 using System.Threading.Tasks;
 using Fusion;
 using Fusion.Photon.Realtime;
-using Photon.Realtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+
 namespace PhotonVR.V3 {
     public sealed class NetworkSession : MonoBehaviour {
         [SerializeField] private NetworkRunner runnerPrefab;
         [SerializeField] private NetworkObject playerPrefab;
         [SerializeField] private string fusionAppId, voiceAppId;
-        [SerializeField] private bool enableVoice=true;
-        [SerializeField,Range(2,64)] private int maxPlayers=10;
-        public NetworkRunner Runner {get;private set;}
-        public bool Busy {get;private set;}
+        [SerializeField] private bool enableVoice = false;
+        [SerializeField] private bool persistAcrossScenes = true;
+        [SerializeField, Range(2,64)] private int maxPlayers = 10;
+        [SerializeField, Range(15,120)] private int connectTimeoutSeconds = 60;
+        [SerializeField] private Transform spawnPoint;
+
+        public NetworkRunner Runner { get; private set; }
+        public bool Busy => joining || leaving;
+        public bool Connected => Runner && Runner.IsRunning;
+        public bool VoiceAvailable { get; private set; }
+        public string RoomName => Connected ? Runner.SessionInfo.Name : "";
+        public string Region => Connected ? Runner.SessionInfo.Region : "";
+        public int PlayerCount => Connected ? Runner.SessionInfo.PlayerCount : 0;
+        public int Capacity => Connected ? Runner.SessionInfo.MaxPlayers : maxPlayers;
+        public string LastRoom { get; private set; }
+        public string LastRegion { get; private set; }
+        public bool LastRoomHidden { get; private set; }
+        public string CurrentStatus { get; private set; } = "Disconnected";
         public event Action<string> Status;
-        private readonly Dictionary<PlayerRef,NetworkObject> players=new Dictionary<PlayerRef,NetworkObject>();
-        private CancellationTokenSource lifetime;
-        private void Awake(){lifetime=new CancellationTokenSource();if(transform.parent==null)DontDestroyOnLoad(gameObject);}
-        public async Task JoinAsync(PlayFabSession identity,string room,GameMode mode=GameMode.Shared,bool privateRoom=false,bool? createIfMissing=null) {
-            if(Busy||Runner!=null) throw new InvalidOperationException("Leave the existing session first.");
-            if(identity==null||!runnerPrefab||!playerPrefab||(privateRoom&&string.IsNullOrWhiteSpace(room))||(room!=null&&room.Length>64))
-                throw new ArgumentException("Identity, runner, player prefab and a room name (1-64 characters) are required.");
-            if(mode!=GameMode.Shared&&mode!=GameMode.Host&&mode!=GameMode.Client)
-                throw new ArgumentException("This client API supports Shared, Host and Client modes.");
-            Busy=true;
-            var ct=lifetime.Token;
+
+        private static NetworkSession persistent;
+        private readonly Dictionary<PlayerRef,NetworkObject> players = new Dictionary<PlayerRef,NetworkObject>();
+        private readonly HashSet<PlayerRef> activePlayers = new HashSet<PlayerRef>();
+        private readonly List<PlayerRef> departed = new List<PlayerRef>();
+        private CancellationTokenSource lifetime, joinCancellation;
+        private Task pendingJoin;
+        private bool joining, leaving, wasConnected, destroyed, reportedSpawnError;
+        private float nextSpawnRetry;
+
+        private void Awake() {
+            lifetime = new CancellationTokenSource();
+            if (persistAcrossScenes && transform.parent == null) {
+                if (persistent && persistent != this) { Destroy(gameObject); return; }
+                persistent = this;
+                DontDestroyOnLoad(gameObject);
+            }
+        }
+
+        private void Report(string message) {
+            CurrentStatus = message;
+            // A faulty UI listener must not abort the connection lifecycle.
+            var handlers = Status;
+            if (handlers == null) return;
+            foreach (Action<string> handler in handlers.GetInvocationList()) {
+                try { handler(message); }
+                catch (Exception e) { Debug.LogWarning("Photon VR status listener failed: " + e.GetType().Name); }
+            }
+        }
+
+        public void ValidateConfiguration() {
+            if (!runnerPrefab || !playerPrefab)
+                throw new InvalidOperationException("Assign runner and network player prefabs in NetworkSession.");
+            RoomPolicy.ValidatePlayerCount(maxPlayers);
+            var index = SceneManager.GetActiveScene().buildIndex;
+            if (index < 0) throw new InvalidOperationException("Add the active scene to Build Settings.");
+            var global = PhotonAppSettings.Global;
+            if (global == null) throw new InvalidOperationException("Configure Fusion Realtime Settings.");
+            var settings = global.AppSettings;
+            var actualFusion = string.IsNullOrWhiteSpace(fusionAppId) ? settings.AppIdFusion : fusionAppId.Trim();
+            if (!Guid.TryParse(actualFusion, out _))
+                throw new InvalidOperationException("Set a valid Fusion App ID in Fusion Realtime Settings.");
+            if (!string.Equals(actualFusion, settings.AppIdFusion, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Fusion App ID must match Fusion Realtime Settings.");
+        }
+
+        public Task JoinAsync(PlayFabSession identity, string room, GameMode mode = GameMode.Shared,
+                              bool privateRoom = false, bool? createIfMissing = null,
+                              CancellationToken cancellationToken = default) {
+            if (destroyed || lifetime == null) throw new InvalidOperationException("Network session is unavailable.");
+            if (Busy || Connected) throw new InvalidOperationException("Leave the current session first.");
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
+            if (mode != GameMode.Shared && mode != GameMode.Host && mode != GameMode.Client)
+                throw new ArgumentException("Use Shared, Host or Client mode.");
+            string name = RoomPolicy.NormalizeSession(room, privateRoom);
+            ValidateConfiguration();
+            bool create = RoomPolicy.CreateIfMissing(mode == GameMode.Shared, createIfMissing);
+            if (mode == GameMode.Host) {
+                if (createIfMissing == false) throw new ArgumentException("Host mode cannot be join-only.");
+                create = true;
+            }
+            joining = true;
+            joinCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, cancellationToken);
+            joinCancellation.CancelAfter(TimeSpan.FromSeconds(Mathf.Clamp(connectTimeoutSeconds, 15, 120)));
+            pendingJoin = JoinCoreAsync(identity, name, mode, privateRoom, create, joinCancellation);
+            return pendingJoin;
+        }
+
+        private async Task JoinCoreAsync(PlayFabSession identity, string name, GameMode mode,
+                                         bool hidden, bool create, CancellationTokenSource operation) {
+            var ct = operation.Token;
             try {
-                Status?.Invoke("Authenticating");
-                var settings=PhotonAppSettings.Global.AppSettings;
-                var actualFusion=string.IsNullOrWhiteSpace(fusionAppId)?settings.AppIdFusion:fusionAppId;
-                var actualVoice=string.IsNullOrWhiteSpace(voiceAppId)?settings.AppIdVoice:voiceAppId;
-                if(!string.Equals(actualFusion,settings.AppIdFusion,StringComparison.OrdinalIgnoreCase)||
-                    (enableVoice&&!string.Equals(actualVoice,settings.AppIdVoice,StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidOperationException("App IDs must match Fusion Realtime Settings.");
-                var auth=await identity.FusionAuthAsync(actualFusion,ct);
+                // A runner is single-use. Dispose any stopped runner before creating a new peer.
+                await StopRunnerAsync();
                 ct.ThrowIfCancellationRequested();
-                Runner=Instantiate(runnerPrefab);
-                Runner.ProvideInput=true;
-                var manager=Runner.GetComponent<NetworkSceneManagerDefault>();
-                if(!manager) manager=Runner.gameObject.AddComponent<NetworkSceneManagerDefault>();
-                if(enableVoice) await VoiceBridge.ConfigureAsync(Runner.gameObject,identity,actualVoice,ct);
-                var index=SceneManager.GetActiveScene().buildIndex;
-                if(index<0) throw new InvalidOperationException("Add the active scene to Build Settings.");
-                var scene=new NetworkSceneInfo();
-                scene.AddSceneRef(SceneRef.FromIndex(index),LoadSceneMode.Single);
-                Status?.Invoke("Connecting");
-                var result=await Runner.StartGame(new StartGameArgs {
-                    GameMode=mode,SessionName=string.IsNullOrWhiteSpace(room)?null:room.Trim(),PlayerCount=maxPlayers,
-                    IsVisible=!privateRoom,IsOpen=true,EnableClientSessionCreation=createIfMissing,
-                    Scene=scene,SceneManager=manager,AuthValues=auth,StartGameCancellationToken=ct
+                var settings = PhotonAppSettings.Global.AppSettings;
+                var actualFusion = string.IsNullOrWhiteSpace(fusionAppId) ? settings.AppIdFusion : fusionAppId.Trim();
+                var actualVoice = string.IsNullOrWhiteSpace(voiceAppId) ? settings.AppIdVoice : voiceAppId.Trim();
+                Report("Authenticating");
+                var auth = await identity.FusionAuthAsync(actualFusion, ct);
+                ct.ThrowIfCancellationRequested();
+
+                var runner = Instantiate(runnerPrefab);
+                Runner = runner;
+                if (runner.transform.parent == null) DontDestroyOnLoad(runner.gameObject);
+                runner.ProvideInput = true;
+                var manager = runner.GetComponent<NetworkSceneManagerDefault>();
+                if (!manager) manager = runner.gameObject.AddComponent<NetworkSceneManagerDefault>();
+
+                if (enableVoice) {
+                    try {
+                        if (!Guid.TryParse(actualVoice, out _) || !string.Equals(actualVoice, settings.AppIdVoice, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("Voice App ID is missing or mismatched.");
+                        await VoiceBridge.ConfigureAsync(runner.gameObject, identity, actualVoice, ct);
+                        VoiceAvailable = true;
+                    } catch (OperationCanceledException) { throw; }
+                    catch (Exception e) {
+                        // Rooms must work without the optional Voice addon. Do not fall back to anonymous voice.
+                        VoiceBridge.Disable(runner.gameObject);
+                        Debug.LogWarning("Photon VR Voice disabled for this session: " + e.GetType().Name);
+                    }
+                } else VoiceBridge.Disable(runner.gameObject);
+
+                ct.ThrowIfCancellationRequested();
+                ValidateConfiguration();
+                var scene = new NetworkSceneInfo();
+                scene.AddSceneRef(SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex),LoadSceneMode.Single);
+                Report("Connecting");
+                var result = await runner.StartGame(new StartGameArgs {
+                    GameMode = mode, SessionName = name, PlayerCount = maxPlayers,
+                    IsVisible = !hidden, IsOpen = true, EnableClientSessionCreation = create,
+                    Scene = scene, SceneManager = manager, AuthValues = auth, StartGameCancellationToken = ct
                 });
-                if(!result.Ok) throw new InvalidOperationException("Fusion connection failed: "+result.ShutdownReason);
-                Status?.Invoke("Connected");
+                ct.ThrowIfCancellationRequested();
+                if (!result.Ok || !runner || !runner.IsRunning)
+                    throw new InvalidOperationException("Fusion connection failed: " + result.ShutdownReason);
+                wasConnected = true;
+                LastRoom = runner.SessionInfo.Name;
+                LastRegion = runner.SessionInfo.Region;
+                LastRoomHidden = !runner.SessionInfo.IsVisible;
+                Report("Connected: " + LastRoom + " (" + LastRegion + ")");
+            } catch (OperationCanceledException) {
+                await StopRunnerAsync();
+                Report("Connection canceled or timed out.");
+                throw;
             } catch {
                 await StopRunnerAsync();
+                Report("Connection failed. Check App ID, region and SDK settings.");
                 throw;
-            } finally { Busy=false; }
-        }
-        public async Task LeaveAsync(){
-            if(Busy) throw new InvalidOperationException("A session operation is in progress.");
-            Busy=true;
-            try{await StopRunnerAsync();Status?.Invoke("Disconnected");}finally{Busy=false;}
-        }
-        private async Task StopRunnerAsync(){
-            var r=Runner;Runner=null;players.Clear();
-            if(r) {
-                try{await r.Shutdown();}finally{if(r) Destroy(r.gameObject);}
+            } finally {
+                joining = false;
+                if (joinCancellation == operation) joinCancellation = null;
+                operation.Dispose();
             }
         }
-        private void Update(){
-            var r=Runner;
-            if(Busy||!r||!r.IsRunning) return;
-            var active=new HashSet<PlayerRef>(r.ActivePlayers);
-            foreach(var p in active) {
-                if(!r.IsServer&&!(r.GameMode==GameMode.Shared&&p==r.LocalPlayer)) continue;
-                if(players.ContainsKey(p)) continue;
-                if(r.TryGetPlayerObject(p,out var existing)){players[p]=existing;continue;}
-                var obj=r.Spawn(playerPrefab,Vector3.zero,Quaternion.identity,p);
-                if(obj){r.SetPlayerObject(p,obj);players[p]=obj;}
+
+        public void CancelJoin() {
+            if (joining && joinCancellation != null) joinCancellation.Cancel();
+        }
+
+        public async Task LeaveAsync() {
+            if (leaving) return;
+            leaving = true;
+            try {
+                CancelJoin();
+                var prior = pendingJoin;
+                if (prior != null && !prior.IsCompleted) {
+                    try { await prior; } catch (OperationCanceledException) { }
+                    catch (Exception) { /* Join reports its own failure; still clean up. */ }
+                }
+                await StopRunnerAsync();
+                Report("Disconnected");
+            } finally { leaving = false; }
+        }
+
+        public void ForgetLastRoom() {
+            LastRoom = null;
+            LastRegion = null;
+            LastRoomHidden = false;
+        }
+
+        private async Task StopRunnerAsync() {
+            var runner = Runner;
+            Runner = null;
+            wasConnected = false;
+            VoiceAvailable = false;
+            players.Clear();
+            activePlayers.Clear();
+            departed.Clear();
+            reportedSpawnError = false;
+            nextSpawnRetry = 0;
+            if (runner) {
+                try {
+                    if (!runner.IsShutdown) await runner.Shutdown();
+                } catch (Exception e) {
+                    Debug.LogWarning("Photon VR runner shutdown: " + e.GetType().Name);
+                } finally { if (runner) Destroy(runner.gameObject); }
             }
-            var departed=new List<PlayerRef>();
-            foreach(var pair in players) if(!active.Contains(pair.Key)){
-                if(pair.Value&&pair.Value.HasStateAuthority) r.Despawn(pair.Value);
+        }
+
+        private async Task RecoverStoppedRunner() {
+            if (Busy) return;
+            leaving = true;
+            try {
+                await StopRunnerAsync();
+                Report("Disconnected unexpectedly. Use REJOIN or choose a room.");
+            } finally { leaving = false; }
+        }
+
+        private void Update() {
+            var runner = Runner;
+            if (Busy) return;
+            if (wasConnected && (!runner || runner.IsShutdown || (!runner.IsRunning && !runner.IsStarting))) {
+                _ = RecoverStoppedRunner();
+                return;
+            }
+            if (!runner || !runner.IsRunning || !runner.CanSpawn) return;
+
+            activePlayers.Clear();
+            foreach (var p in runner.ActivePlayers) activePlayers.Add(p);
+            departed.Clear();
+            foreach (var pair in players) if (!activePlayers.Contains(pair.Key) || !pair.Value) {
+                if (pair.Value && pair.Value.HasStateAuthority && !activePlayers.Contains(pair.Key))
+                    runner.Despawn(pair.Value);
                 departed.Add(pair.Key);
             }
-            foreach(var p in departed) players.Remove(p);
+            foreach (var p in departed) players.Remove(p);
+
+            if (Time.unscaledTime < nextSpawnRetry) return;
+            foreach (var p in activePlayers) {
+                if (!runner.IsServer && !(runner.GameMode == GameMode.Shared && p == runner.LocalPlayer)) continue;
+                if (players.ContainsKey(p)) continue;
+                if (runner.TryGetPlayerObject(p,out var existing) && existing) { players[p] = existing; continue; }
+                try {
+                    var obj = runner.Spawn(playerPrefab, spawnPoint ? spawnPoint.position : Vector3.zero,
+                                          spawnPoint ? spawnPoint.rotation : Quaternion.identity, p);
+                    if (!obj) throw new InvalidOperationException("Prefab spawn returned no object.");
+                    runner.SetPlayerObject(p,obj);
+                    players[p] = obj;
+                    reportedSpawnError = false;
+                } catch (Exception e) {
+                    nextSpawnRetry = Time.unscaledTime + 2f;
+                    if (!reportedSpawnError) {
+                        reportedSpawnError = true;
+                        Report("Player spawn failed. Rebuild Fusion's prefab table and check the player prefab.");
+                        Debug.LogWarning("Photon VR spawn failed: " + e.GetType().Name);
+                    }
+                    break;
+                }
+            }
         }
-        private void OnDestroy(){
-            if(lifetime!=null){lifetime.Cancel();lifetime.Dispose();}
-            var r=Runner;Runner=null;
-            if(r) _=r.Shutdown();
+
+        private void OnDestroy() {
+            destroyed = true;
+            if (persistent == this) persistent = null;
+            if (lifetime != null) { lifetime.Cancel(); lifetime.Dispose(); lifetime = null; }
+            _ = StopRunnerAsync();
         }
     }
 }

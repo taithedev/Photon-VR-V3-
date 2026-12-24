@@ -14,13 +14,23 @@ namespace PhotonVR.V3 {
             if(string.IsNullOrWhiteSpace(name)||name.Contains(" ")||handler==null)throw new ArgumentException("Invalid command");
             commands.Add(name,handler);
         }
+        private string lastState;
         private void Awake(){Initialize();}
+        private void Update(){
+            if(controller&&controller.State!=lastState){lastState=controller.State;output=lastState;Refresh();}
+        }
         private void Initialize(){
             if(initialized)return;initialized=true;
             Register("help",_=>output=string.Join(" / ",commands.Keys));
-            Register("public",_=>Connect(null,false));
-            Register("join",a=>{if(a.Length==2)Connect(a[1].ToUpperInvariant(),true);else output="JOIN <CODE>";});
+            Register("public",_=>Connect(null,false,false));
+            Register("join",a=>{if(a.Length==2)Connect(a[1],true,false);else output="JOIN <CODE>";});
+            Register("find",a=>{if(a.Length==2)Connect(a[1],true,true);else output="FIND <CODE> (join only)";});
+            Register("rejoin",_=>Rejoin());
+            Register("cancel",_=>{if(controller){controller.CancelConnection();output="Cancel requested";}});
             Register("leave",_=>Leave());
+            Register("room",_=>output=session&&session.Connected
+                ? session.RoomName+" / "+session.Region+" / "+session.PlayerCount+"/"+session.Capacity
+                : "Not in a room");
             Register("status",_=>output=controller?controller.State:"No controller");
             Register("color",a=>{
                 if(a.Length!=4||!byte.TryParse(a[1],out var r)||!byte.TryParse(a[2],out var g)||!byte.TryParse(a[3],out var b)){output="COLOR 0-255 0-255 0-255";return;}
@@ -30,7 +40,7 @@ namespace PhotonVR.V3 {
             Register("mic",a=>{
                 var p=Local();var vr=p?p.GetComponent<VRPlayer>():null;
                 if(a.Length!=2||(!a[1].Equals("ON",StringComparison.OrdinalIgnoreCase)&&!a[1].Equals("OFF",StringComparison.OrdinalIgnoreCase))){output="MIC ON / OFF";return;}
-                output=vr&&vr.SetMicrophone(a[1].Equals("ON",StringComparison.OrdinalIgnoreCase))?"Microphone request applied":"Microphone unavailable";
+                output=session&&session.VoiceAvailable&&vr&&vr.SetMicrophone(a[1].Equals("ON",StringComparison.OrdinalIgnoreCase))?"Microphone request applied":"Microphone unavailable";
             });
             Register("clear",_=>output="");
         }
@@ -51,12 +61,20 @@ namespace PhotonVR.V3 {
             try{if(commands.TryGetValue(args[0],out var action))action(args);else output="Unknown command";}catch(Exception e){output=e.GetType().Name;}
             Refresh();
         }
-        private async void Connect(string room,bool hidden){
+        private async void Connect(string room,bool hidden,bool existingOnly){
             if(!controller||busy)return;busy=true;output="Connecting";Refresh();
-            try{await controller.ConnectAsync(room,hidden);output=controller.State;}catch(Exception e){output=e.Message;}finally{busy=false;Refresh();}
+            try{
+                if(existingOnly) await controller.JoinExistingCodeAsync(room);
+                else await controller.ConnectAsync(room,hidden);
+                output=controller.State;
+            }catch(Exception e){output=e.Message;}finally{busy=false;Refresh();}
+        }
+        private async void Rejoin(){
+            if(!controller||busy)return;busy=true;output="Rejoining";Refresh();
+            try{await controller.RejoinLastAsync();output=controller.State;}catch(Exception e){output=e.Message;}finally{busy=false;Refresh();}
         }
         private async void Leave(){
-            if(!controller||busy)return;busy=true;
+            if(!controller)return;
             try{await controller.DisconnectAsync();output=controller.State;}catch(Exception e){output=e.Message;}finally{busy=false;Refresh();}
         }
         private void Refresh(){if(screen)screen.text="O S / TERMINAL\n"+output+"\n> "+input+"_";}

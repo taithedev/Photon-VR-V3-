@@ -33,9 +33,20 @@ namespace PhotonVR.V3 {
             add.Invoke(auth,new object[]{"token",token});
             p.SetValue(client,auth);
         }
+        public static void Disable(GameObject runner) {
+            // Disable only the optional Voice connection; networking remains operational.
+            var voice = Find(runner,"FusionVoiceClient") as Behaviour;
+            if (voice) voice.enabled = false;
+            var recorder = Find(runner,"Recorder");
+            if (recorder) {
+                try { Set(recorder,"TransmitEnabled",false); }
+                catch (InvalidOperationException) { /* SDK missing this optional setting. */ }
+            }
+        }
         public static bool SetTransmit(GameObject player,bool enabled) {
             var recorder=Find(player,"Recorder"); if(!recorder) return false;
-            Set(recorder,"TransmitEnabled",enabled); return true;
+            try { Set(recorder,"TransmitEnabled",enabled); return true; }
+            catch (Exception e) { Debug.LogWarning("Voice recorder unavailable: " + e.GetType().Name); return false; }
         }
         private static object Get(object o,string n) {
             var t=o.GetType(); var p=t.GetProperty(n); return p!=null?p.GetValue(o):t.GetField(n)?.GetValue(o);

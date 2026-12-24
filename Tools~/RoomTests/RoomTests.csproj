@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable><NoWarn>CS0649;CS0414</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Runtime/RoomPolicy.cs" Link="RoomPolicy.cs" />
+    <Compile Include="../../Runtime/NetworkSession.cs" Link="NetworkSession.cs" />
+    <Compile Include="../../Runtime/SessionController.cs" Link="SessionController.cs" />
+    <Compile Include="../../Runtime/VoiceBridge.cs" Link="VoiceBridge.cs" />
+  </ItemGroup>
+</Project>

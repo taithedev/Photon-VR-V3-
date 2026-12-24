@@ -1,41 +1,149 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using Fusion;
+using Fusion.Photon.Realtime;
 using UnityEngine;
+
 namespace PhotonVR.V3 {
     [RequireComponent(typeof(NetworkSession))]
-    public sealed class SessionController:MonoBehaviour {
+    public sealed class SessionController : MonoBehaviour {
         [SerializeField] private string titleId;
         [SerializeField] private bool allowDevelopmentGuest;
         private PlayFabSession identity;
-        private bool busy;
-        private NetworkSession Session=>GetComponent<NetworkSession>();
-        public string State {get;private set;}="Sign in to connect";
-        public void SetIdentity(PlayFabSession value){if(busy)throw new InvalidOperationException("Connection in progress.");identity=value;State="Signed in";}
-        public async Task<bool> DevelopmentLoginAsync(){
-            if(!allowDevelopmentGuest||!Debug.isDebugBuild||busy)return false;
-            busy=true;
-            try{
-                var key="PhotonVRV3.Guest."+titleId;
-                var id=PlayerPrefs.GetString(key,"");
-                if(string.IsNullOrEmpty(id)){id=Guid.NewGuid().ToString("N")+Guid.NewGuid().ToString("N");PlayerPrefs.SetString(key,id);PlayerPrefs.Save();}
-                identity=await PlayFabSession.LoginGuestAsync(titleId,id);State="Signed in";return true;
-            }catch(Exception e){State=e.Message;return false;}finally{busy=false;}
+        private NetworkSession session;
+        private CancellationTokenSource operation;
+        private Task connection;
+        private bool busy, disconnecting, destroyed;
+        private NetworkSession Session => session ? session : (session = GetComponent<NetworkSession>());
+        public bool Busy => busy || disconnecting || (session && session.Busy);
+        public bool SignedIn => identity != null;
+        public string State { get; private set; } = "Sign in to connect";
+        public event Action<string> StateChanged;
+
+        private void Awake() { Session.Status += SetState; }
+        private void SetState(string value) {
+            if (destroyed) return;
+            State = value;
+            var callbacks = StateChanged;
+            if (callbacks == null) return;
+            foreach (Action<string> callback in callbacks.GetInvocationList()) {
+                try { callback(value); } catch (Exception e) { Debug.LogWarning("Photon VR UI listener: " + e.GetType().Name); }
+            }
         }
-        public async Task ConnectAsync(string room,bool privateRoom){
-            if(busy)return;
-            if(identity==null&&!await DevelopmentLoginAsync()){State="Sign in required";return;}
-            busy=true;
-            try{
-                if(Session.Runner)await Session.LeaveAsync();
-                if(privateRoom&&string.IsNullOrWhiteSpace(room))throw new ArgumentException("Enter a room code.");
-                State="Connecting";
-                await Session.JoinAsync(identity,room,Fusion.GameMode.Shared,privateRoom);
-                State="Connected: "+Session.Runner.SessionInfo.Name;
-            }catch(Exception e){State=e.Message;}finally{busy=false;}
+
+        public void SetIdentity(PlayFabSession value) {
+            if (Busy || Session.Connected) throw new InvalidOperationException("Leave the session before changing identity.");
+            identity = value ?? throw new ArgumentNullException(nameof(value));
+            Session.ForgetLastRoom();
+            SetState("Signed in");
         }
-        public async Task DisconnectAsync(){
-            if(busy)return;busy=true;
-            try{await Session.LeaveAsync();State="Disconnected";}catch(Exception e){State=e.Message;}finally{busy=false;}
+
+        private async Task<bool> EnsureIdentityAsync(CancellationToken ct) {
+            if (identity != null) return true;
+            if (!allowDevelopmentGuest || !Debug.isDebugBuild) { SetState("Sign in required"); return false; }
+            SetState("Signing in");
+            var key = "PhotonVRV3.Guest." + titleId;
+            var id = PlayerPrefs.GetString(key,"");
+            if (string.IsNullOrEmpty(id)) {
+                id = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(key,id);
+                PlayerPrefs.Save();
+            }
+            var signedIn = await PlayFabSession.LoginGuestAsync(titleId,id,ct);
+            ct.ThrowIfCancellationRequested();
+            identity = signedIn;
+            SetState("Signed in");
+            return true;
+        }
+
+        public async Task<bool> DevelopmentLoginAsync() {
+            if (Busy || destroyed) return false;
+            if (!allowDevelopmentGuest || !Debug.isDebugBuild) return false;
+            busy = true;
+            var ctSource = new CancellationTokenSource();
+            operation = ctSource;
+            try { return await EnsureIdentityAsync(ctSource.Token); }
+            catch (OperationCanceledException) { SetState("Sign-in canceled"); return false; }
+            catch (Exception e) { SetState(e.Message); return false; }
+            finally { busy = false; if (operation == ctSource) operation = null; ctSource.Dispose(); }
+        }
+
+        // Existing callers retain hidden-code join-or-create behavior.
+        public Task ConnectAsync(string room, bool privateRoom) => Start(room, privateRoom, true, false);
+        public Task JoinExistingCodeAsync(string code) => Start(code, true, false, false);
+        public Task JoinPublicAsync() => Start(null, false, true, false);
+
+        // Rejoin only; never create a new room with the old session's name.
+        public Task RejoinLastAsync() {
+            if (Busy || destroyed) return Task.CompletedTask;
+            var last = Session.LastRoom;
+            if (string.IsNullOrEmpty(last)) { SetState("No previous room to rejoin."); return Task.CompletedTask; }
+            var app = PhotonAppSettings.Global;
+            if (app == null || !RoomPolicy.SameRegion(Session.LastRegion, app.AppSettings.FixedRegion)) {
+                SetState("Set Fusion Fixed Region to " + Session.LastRegion + " before rejoining.");
+                return Task.CompletedTask;
+            }
+            return Start(last, Session.LastRoomHidden, false, true);
+        }
+
+        private Task Start(string room, bool hidden, bool create, bool exact) {
+            if (Busy || destroyed) return Task.CompletedTask;
+            string normalized;
+            try {
+                // Validate before leaving a perfectly good current room.
+                normalized = hidden && !exact ? RoomPolicy.NormalizeCode(room) : RoomPolicy.NormalizeSession(room,hidden);
+                Session.ValidateConfiguration();
+            } catch (Exception e) { SetState(e.Message); return Task.CompletedTask; }
+
+            if (Session.Connected && !string.IsNullOrEmpty(normalized) &&
+                string.Equals(Session.RoomName, normalized, StringComparison.Ordinal)) {
+                SetState("Already connected: " + normalized + " (" + Session.Region + ")");
+                return Task.CompletedTask;
+            }
+
+            busy = true;
+            var ctSource = new CancellationTokenSource();
+            operation = ctSource;
+            connection = ConnectCoreAsync(normalized,hidden,create,ctSource);
+            return connection;
+        }
+
+        private async Task ConnectCoreAsync(string room,bool hidden,bool create,CancellationTokenSource ctSource) {
+            try {
+                if (!await EnsureIdentityAsync(ctSource.Token)) return;
+                ctSource.Token.ThrowIfCancellationRequested();
+                if (Session.Runner) await Session.LeaveAsync();
+                ctSource.Token.ThrowIfCancellationRequested();
+                await Session.JoinAsync(identity,room,GameMode.Shared,hidden,create,ctSource.Token);
+                SetState(Session.CurrentStatus);
+            } catch (OperationCanceledException) { SetState("Connection canceled or timed out."); }
+            catch (Exception error) { SetState(error.Message); }
+            finally { busy = false; if (operation == ctSource) operation = null; ctSource.Dispose(); }
+        }
+
+        public void CancelConnection() {
+            if (operation != null) operation.Cancel();
+            if (Session) Session.CancelJoin();
+        }
+
+        public async Task DisconnectAsync() {
+            if (disconnecting || destroyed) return;
+            disconnecting = true;
+            try {
+                CancelConnection();
+                var prior = connection;
+                if (prior != null && !prior.IsCompleted) await prior;
+                if (Session) await Session.LeaveAsync();
+                SetState("Disconnected");
+            } catch (Exception e) { SetState(e.Message); }
+            finally { disconnecting = false; }
+        }
+
+        private void OnDestroy() {
+            destroyed = true;
+            operation?.Cancel();
+            if (session) session.Status -= SetState;
         }
     }
 }

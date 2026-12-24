@@ -1,14 +1,18 @@
-# Photon VR V3 — 0.2.1-preview.1
+# Photon VR V3 0.3.0-preview.1
 
-- Targets Fusion 2.1.x / Realtime 5 and matching Voice.
-- Corrects AuthenticationValues namespace and adds explicit Photon.Realtime assembly reference.
-- Updates IL2CPP preservation and documents duplicate SDK cleanup.
-- Existing mixed Realtime installations must be repaired in Unity; see SETUP.md.
+## Rooms and connection lifecycle
+- Explicit public join-or-create, hidden named join-or-create and join-only modes.
+- Validated room codes before leaving a live session, same-room join remains a no-op.
+- Clean single-use runner replacement, cancel/leave during an in-progress connect, recovery after failed starts and unexpected shutdowns.
+- REJOIN attempts the exact last room with creation disabled, requiring the same configured fixed region.
+- Room name, region and occupancy in the terminal; direct public/rejoin/room/leave/cancel buttons.
+- Optional Voice no longer blocks networking when disabled or when Voice configuration fails; no anonymous fallback.
+- Basic Editor setup check, no duplicate generated networking root, and persistent lobby parent when persistence is enabled.
 
-Import the attached .unitypackage into an existing Unity project with compatible Photon Fusion 2 and Photon Voice 2 already installed. The package installs under Assets/PhotonVRV3. Do not also install the Git/UPM version: the assemblies and GUIDs overlap.
+## Installation
 
-Includes EasyNetwork, PlayFab authentication, voice bridge, VR player and wardrobe components, O S terminal, hand tags and editor generators. Third-party SDKs and Unity test assemblies are not included in the Assets archive.
+Import one copy only: either the .unitypackage or the UPM Git URL. Photon Fusion 2.1.x, Realtime 5, correct App IDs and PlayFab identity remain prerequisites. SDKs not bundled. Voice optional.
 
-After importing: Tools > Photon VR V3 > Create Starter Prefabs. Follow the included SETUP.md for App IDs, custom authentication and Fusion weaving.
+## Verification
 
-Archive contents are checked by the builder. Unity compilation, live multiplayer and headset compatibility are not certified. This is a prerelease, not a production-ready SDK.
+25 deterministic offline room/controller/runner tests compile the production C# sources against SDK test doubles; package tar contents and metadata verified. No real Unity Editor, Fusion weaver, two-client Photon cloud session, PlayFab credentials or headset runtime test was executed. This is a prerelease.

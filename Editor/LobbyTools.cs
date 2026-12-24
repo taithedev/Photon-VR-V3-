@@ -5,6 +5,7 @@ namespace PhotonVR.V3.Editor {
     public static class LobbyTools {
         public static void Build(NetworkSession session,SessionController controller){
             var root=new GameObject("O S Lobby");Undo.RegisterCreatedObjectUndo(root,"Create O S Lobby");
+            root.transform.SetParent(session.transform,false);
             var terminal=new GameObject("O S Terminal");terminal.transform.SetParent(root.transform,false);
             var os=terminal.AddComponent<OSConsole>();
             var screen=Text(terminal.transform,"Screen","O S / ready",new Vector3(0,1.5f,0));
@@ -19,6 +20,11 @@ namespace PhotonVR.V3.Editor {
             for(int i=0;i<specials.Length;i++){
                 var button=Button(terminal.transform,specials[i],new Vector3((i-1)*.24f,.64f,0),.20f);
                 UnityEventTools.AddStringPersistentListener(button.pressed,os.Key,specials[i]);
+            }
+            string[] actions={"PUBLIC","REJOIN","ROOM","LEAVE","CANCEL"};
+            for(int i=0;i<actions.Length;i++){
+                var button=Button(terminal.transform,actions[i],new Vector3((i-2)*.22f,.46f,0),.20f);
+                UnityEventTools.AddStringPersistentListener(button.pressed,os.Submit,actions[i]);
             }
             var station=new GameObject("Wardrobe");station.transform.SetParent(root.transform,false);station.transform.localPosition=new Vector3(1.6f,0,0);
             var wardrobe=station.AddComponent<WardrobeStation>();

@@ -20,6 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run offline C# room and lifecycle regressions
+        run: dotnet run --project Tools~/RoomTests/RoomTests.csproj --configuration Release
       - name: Build and verify Unity archive
         id: build
         shell: bash
