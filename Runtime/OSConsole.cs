@@ -23,6 +23,15 @@ namespace PhotonVR.V3 {
             if(initialized)return;initialized=true;
             Register("help",_=>output=string.Join(" / ",commands.Keys));
             Register("public",_=>Connect(null,false,false));
+            Register("queue",a=>{
+                if(a.Length<2||a.Length>3||!controller){output="QUEUE <ID> [CAPACITY]";return;}
+                int count=0;if(a.Length==3&&!int.TryParse(a[2],out count)){output="Invalid capacity";return;}
+                _=controller.JoinQueueAsync(a[1],count,true);
+            });
+            Register("findqueue",a=>{
+                if(a.Length!=2||!controller){output="FINDQUEUE <ID>";return;}
+                _=controller.JoinQueueAsync(a[1],0,false);
+            });
             Register("join",a=>{if(a.Length==2)Connect(a[1],true,false);else output="JOIN <CODE>";});
             Register("find",a=>{if(a.Length==2)Connect(a[1],true,true);else output="FIND <CODE> (join only)";});
             Register("rejoin",_=>Rejoin());

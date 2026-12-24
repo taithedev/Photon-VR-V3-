@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.4.0--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.5.0--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,7 +23,7 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (57 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (81 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
@@ -39,7 +39,9 @@ One modular package. Your game, your rules.
 | **HandTag** | Configurable hand and finger interaction labels, including `FC`. |
 | **Global state** | Read-only HTTPS JSON feed for information shared across sessions. |
 | **Developer Studio** | Five pages of live room, identity, voice, diagnostic and event tools in Unity IMGUI, plus an optional genuine Dear ImGui overlay. |
-| **Editor tools** | Setup Wizard, starter rig/prefab generator and separate Multiplayer Lab scene generator. |
+| **Editor tools** | Project Settings, project toolkit, Setup Wizard, starter rig/prefab generator and separate Multiplayer Lab scene generator. |
+| **Room Queues** | Queue profile assets and isolated Fusion custom lobbies, join/create or join-only. |
+| **Network Trigger** | Scene-owned switch, timed pulse or one-shot state with replicated indicators and UnityEvents. |
 
 ## ▸ Getting started
 
@@ -301,3 +303,7 @@ Open **Tools > Photon VR V3 > Developer Dashboard** in Unity Play Mode. Set capa
 ## Multiplayer Lab
 
 Open **Tools > Photon VR V3 > Setup Wizard** or **Create Multiplayer Demo Scene** to generate a separate saved test scene, original modular graybox avatar, local tracking rig, lobby, wardrobe, desktop controls and live room panel. [Rig and demo walkthrough](SETUP.md#7-pun-style-rig-and-multiplayer-lab-04-preview). Upgrade all clients together.
+
+## Project toolkit, queues & triggers
+
+**Edit > Project Settings > Photon VR V3**, **Window > Photon VR V3 > Toolkit**, and **GameObject > Photon VR V3 > Network Trigger**. Create custom Room Queue assets from the Project window. [Detailed setup and test guide](SETUP.md#8-project-settings-matchmaking-queues-and-network-triggers-05-preview).

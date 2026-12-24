@@ -8,9 +8,12 @@ using System.Threading.Tasks;
 
 namespace UnityEngine {
     public class SerializeField : Attribute { }
-    public class RangeAttribute : Attribute { public RangeAttribute(int min,int max){} }
+    public class RangeAttribute : Attribute { public RangeAttribute(int min,int max){} public RangeAttribute(float min,float max){} }
     [AttributeUsage(AttributeTargets.Class, AllowMultiple=true)]
     public class RequireComponent : Attribute { public RequireComponent(Type t){} public RequireComponent(Type t,Type u){} }
+    public class CreateAssetMenuAttribute:Attribute {public string fileName,menuName;}
+    public class DisallowMultipleComponent:Attribute {}
+    public class ScriptableObject:Object {}
     public class Object {
         public bool Destroyed;
         public static implicit operator bool(Object o) => o is not null && !o.Destroyed;
@@ -22,9 +25,10 @@ namespace UnityEngine {
         }
     }
     public class Component:Object {
-        public GameObject gameObject;
+        public GameObject gameObject;public string tag="Untagged";
         public Transform transform=>gameObject.transform;
         public T GetComponent<T>() where T:Component=>gameObject.GetComponent<T>();
+        public T GetComponentInParent<T>() where T:Component=>GetComponent<T>();
         public T[] GetComponentsInChildren<T>(bool inactive=false) where T:Component=>gameObject.GetComponentsInChildren<T>(inactive);
     }
     public class Behaviour:Component { public bool enabled=true; }
@@ -54,10 +58,11 @@ namespace UnityEngine {
         public static float Dot(Quaternion a,Quaternion b)=>a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w;
         public static Quaternion Slerp(Quaternion a,Quaternion b,float t)=>b;
     }
+    public class Collider:Component {}
     public class TextMesh:Component {public string text;public bool richText;}
     public class AudioSource:Component {public bool mute;}
 
-    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max); public static float Max(float a,float b)=>MathF.Max(a,b);public static float Abs(float x)=>MathF.Abs(x);public static float Exp(float x)=>MathF.Exp(x);}
+    public static class Mathf {public static int Clamp(int x,int min,int max)=>Math.Clamp(x,min,max);public static float Clamp(float x,float min,float max)=>Math.Clamp(x,min,max); public static float Max(float a,float b)=>MathF.Max(a,b);public static float Abs(float x)=>MathF.Abs(x);public static float Exp(float x)=>MathF.Exp(x);}
     public static class Time {public static float unscaledTime,unscaledDeltaTime,deltaTime;}
     public static class Debug { public static bool isDebugBuild=true;public static void LogWarning(object o){}}
     public static class PlayerPrefs {
@@ -65,6 +70,7 @@ namespace UnityEngine {
         public static void SetString(string k,string v)=>values[k]=v;public static void Save(){}
     }
 }
+namespace UnityEngine.Events {public class UnityEvent {public event System.Action Listeners;public void Invoke()=>Listeners?.Invoke();public void AddListener(System.Action a)=>Listeners+=a;}}
 namespace UnityEngine.SceneManagement {
     public enum LoadSceneMode{Single}
     public struct Scene {public int buildIndex;}
@@ -100,13 +106,18 @@ namespace Fusion {
     public enum RpcSources {All} public enum RpcTargets {StateAuthority} public enum RpcHostMode {SourceIsHostPlayer} public enum RpcChannel {Unreliable}
     public class RpcAttribute:Attribute {public RpcAttribute(RpcSources s,RpcTargets t){} public RpcHostMode HostMode;public RpcChannel Channel;}
     public struct RpcInfo {public PlayerRef Source;}
-    public struct TickTimer {public bool ExpiredOrNotRunning(NetworkRunner n)=>true;public static TickTimer CreateFromTicks(NetworkRunner n,int t)=>default;public static TickTimer CreateFromSeconds(NetworkRunner n,float s)=>default;}
+    public struct TickTimer {
+        private int? target;
+        public bool ExpiredOrNotRunning(NetworkRunner n)=>!target.HasValue||n.Tick>=target.Value;
+        public static TickTimer CreateFromTicks(NetworkRunner n,int t)=>new TickTimer{target=n.Tick+t};
+        public static TickTimer CreateFromSeconds(NetworkRunner n,float s)=>CreateFromTicks(n,(int)Math.Ceiling(s/n.DeltaTime));
+    }
     public struct NetworkBool {private bool value;public static implicit operator bool(NetworkBool b)=>b.value;public static implicit operator NetworkBool(bool b)=>new NetworkBool{value=b};}
 
     public class NetworkSceneManagerDefault:Component {}
     public class SessionInfo {public string Name="RANDOM",Region="us";public int PlayerCount=1,MaxPlayers=10;public bool IsVisible=true;}
     public class StartGameArgs {
-        public GameMode GameMode;public string SessionName;public int? PlayerCount;public bool? IsVisible,IsOpen,EnableClientSessionCreation;
+        public GameMode GameMode;public string SessionName,CustomLobbyName;public int? PlayerCount;public bool? IsVisible,IsOpen,EnableClientSessionCreation;
         public NetworkSceneInfo Scene;public NetworkSceneManagerDefault SceneManager;public object AuthValues;public CancellationToken StartGameCancellationToken;
     }
     public struct StartGameResult {public bool Ok;public ShutdownReason ShutdownReason;}
@@ -117,7 +128,7 @@ namespace Fusion {
         public static int ShutdownCalls, SpawnCalls;
         public static bool FailSpawn;
         public SessionInfo SessionInfo=new();
-        public bool IsRunning,IsStarting,IsShutdown,ProvideInput; public float DeltaTime=1f/60;
+        public bool IsRunning,IsStarting,IsShutdown,ProvideInput; public float DeltaTime=1f/60;public int Tick;
         public bool CanSpawn=>IsRunning;
         public GameMode GameMode;
         public bool IsServer=>GameMode==GameMode.Host||GameMode==GameMode.Server;

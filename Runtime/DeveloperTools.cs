@@ -38,6 +38,7 @@ namespace PhotonVR.V3 {
             try { Controller.SetRoomCapacity(count); Result = count == 0 ? "Using Fusion project default." : "Next room capacity: " + count; return true; }
             catch (Exception e) { Result = e.Message; return false; }
         }
+        public Task QueueRoom(string queue,int capacity,bool create) => CanConnect?Controller.JoinQueueAsync(queue,capacity,create):Task.CompletedTask;
         public Task PublicRoom() => CanConnect ? Controller.JoinPublicAsync() : Task.CompletedTask;
         public Task CodeRoom(string code, bool joinOnly) => CanConnect ? (joinOnly ? Controller.JoinExistingCodeAsync(code) : Controller.ConnectAsync(code,true)) : Task.CompletedTask;
         public Task Rejoin() => CanConnect ? Controller.RejoinLastAsync() : Task.CompletedTask;

@@ -10,7 +10,7 @@ using PhotonVR.V3;
 public sealed class PhotonVRDearImGui : MonoBehaviour {
     [SerializeField] private UImGui.UImGui ui;
     private DeveloperTools tools;
-    private string code = "";
+    private string code = "",queueId="casual";
     private int capacity;
     private bool visible = true;
     private void OnEnable() {
@@ -40,6 +40,7 @@ public sealed class PhotonVRDearImGui : MonoBehaviour {
                         ImGui.TextUnformatted(session.Connected?"Connected":"Offline");
                         ImGui.TextUnformatted("Room: "+session.RoomName);
                         ImGui.TextUnformatted("Region: "+session.Region);
+                        ImGui.TextUnformatted("Queue: "+(session.QueueName??"Default / none"));
                         ImGui.TextUnformatted(session.Connected?$"Players: {session.PlayerCount}/{session.Capacity}":"Players: —");
                         if(Time.unscaledDeltaTime>0) ImGui.TextUnformatted($"FPS: {1f/Time.unscaledDeltaTime:0}");
                     } finally { ImGui.EndTabItem(); }
@@ -54,6 +55,10 @@ public sealed class PhotonVRDearImGui : MonoBehaviour {
                         if(tools.CanConnect) {
                             ImGui.InputText("Room code",ref code,65);
                             if(ImGui.Button("Public join/create")) _=tools.PublicRoom();
+                            ImGui.InputText("Queue ID",ref queueId,25);
+                            if(ImGui.Button("Queue join/create")) _=tools.QueueRoom(queueId,capacity,true);
+                            if(ImGui.Button("Queue join only")) _=tools.QueueRoom(queueId,capacity,false);
+                            if(controller.HasDefaultQueue&&ImGui.Button("Join default queue profile")) _=controller.JoinDefaultQueueAsync();
                             if(ImGui.Button("Code join/create")) _=tools.CodeRoom(code,false);
                             if(ImGui.Button("Code join only")) _=tools.CodeRoom(code,true);
                             if(ImGui.Button("Rejoin")) _=tools.Rejoin();

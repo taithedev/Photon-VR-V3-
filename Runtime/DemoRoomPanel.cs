@@ -6,13 +6,17 @@ namespace PhotonVR.V3 {
         [SerializeField] private DemoRigDriver rig;
         private NetworkSession session;
         private SessionController controller;
-        private string code="DEMO",label="Player",capacity="2",guestProfile="default";
+        private string code="DEMO",label="Player",capacity="2",guestProfile="default",queueId="casual";
         private string output="Configure Fusion and PlayFab first.";
         private Vector2 scroll;
         public static bool EditingText {get;private set;}
         public void Bind(DemoRigDriver driver){rig=driver;}
         private void Awake(){session=GetComponent<NetworkSession>();controller=GetComponent<SessionController>();guestProfile=controller.DevelopmentGuestProfile;}
         private void OnDisable(){EditingText=false;}
+        private void JoinQueue(bool create){
+            if(!int.TryParse(capacity,out int count)){output="Enter a valid capacity 0–255.";return;}
+            _=controller.JoinQueueAsync(queueId,count,create);
+        }
         private void OnGUI(){
             if(!Debug.isDebugBuild||!session||!controller)return;
             float width=Mathf.Min(380,Screen.width-16),height=Mathf.Min(620,Screen.height-16);
@@ -44,6 +48,11 @@ namespace PhotonVR.V3 {
             }
             GUI.enabled=previous&&!controller.Busy;
             if(GUILayout.Button("Public room"))_=controller.JoinPublicAsync();
+            GUI.SetNextControlName("DemoQueue");queueId=GUILayout.TextField(queueId,24);
+            if(GUILayout.Button("Queue join/create"))JoinQueue(true);
+            if(GUILayout.Button("Queue join only"))JoinQueue(false);
+            GUILayout.Label("Queue: "+(session.QueueName??"Default / none"));
+            if(controller.HasDefaultQueue&&GUILayout.Button("Join default queue profile"))_=controller.JoinDefaultQueueAsync();
             if(GUILayout.Button("Create or join code"))_=controller.ConnectAsync(code,true);
             if(GUILayout.Button("Find code (join only)"))_=controller.JoinExistingCodeAsync(code);
             if(GUILayout.Button("Rejoin"))_=controller.RejoinLastAsync();
@@ -62,6 +71,10 @@ namespace PhotonVR.V3 {
                 if(color&&GUILayout.Button("White"))color.SetColor(new Color32(255,255,255,255));
                 GUILayout.EndHorizontal();
                 if(wardrobe&&wardrobe.Count>0&&GUILayout.Button("Toggle demo cosmetic"))wardrobe.RequestToggle(0);
+                if(GUILayout.Button("Test demo network trigger")){
+                    var trigger=FindObjectOfType<NetworkTrigger>();
+                    output=trigger&&trigger.RequestActivation()?"Trigger request sent":"Move within range of the demo trigger.";
+                }
                 var voice=player.GetComponent<VRPlayer>();
                 if(session.VoiceAvailable&&voice){
                     GUILayout.BeginHorizontal();

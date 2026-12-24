@@ -9,6 +9,7 @@ namespace PhotonVR.V3 {
     [RequireComponent(typeof(NetworkSession))]
     public sealed class SessionController : MonoBehaviour {
         [SerializeField] private string titleId;
+        [SerializeField] private RoomQueueProfile defaultQueue;
         [SerializeField] private bool allowDevelopmentGuest;
         [SerializeField] private string developmentGuestProfile="default";
         private PlayFabSession identity;
@@ -88,6 +89,20 @@ namespace PhotonVR.V3 {
         public Task JoinExistingCodeAsync(string code) => Start(code, true, false, false);
         public Task JoinPublicAsync() => Start(null, false, true, false);
 
+        // Named public matchmaking pools, using Fusion custom lobbies. Join-only does not create.
+        public Task JoinQueueAsync(string queue,int capacity=0,bool createIfMissing=true) {
+            if(Busy||destroyed)return Task.CompletedTask;
+            try{queue=RoomPolicy.NormalizeQueue(queue);RoomPolicy.ValidatePlayerCount(capacity);}
+            catch(Exception e){SetState(e.Message);return Task.CompletedTask;}
+            return Start(null,false,createIfMissing,false,queue,capacity);
+        }
+        public Task JoinDefaultQueueAsync()=>JoinQueueAsync(defaultQueue);
+        public bool HasDefaultQueue=>defaultQueue;
+        public Task JoinQueueAsync(RoomQueueProfile profile) {
+            if(!profile){SetState("Select a room queue profile.");return Task.CompletedTask;}
+            return JoinQueueAsync(profile.QueueId,profile.Capacity,profile.CreateIfMissing);
+        }
+
         // Rejoin only; never create a new room with the old session's name.
         public Task RejoinLastAsync() {
             if (Busy || destroyed) return Task.CompletedTask;
@@ -98,10 +113,10 @@ namespace PhotonVR.V3 {
                 SetState("Set Fusion Fixed Region to " + Session.LastRegion + " before rejoining.");
                 return Task.CompletedTask;
             }
-            return Start(last, Session.LastRoomHidden, false, true);
+            return Start(last, Session.LastRoomHidden, false, true,Session.LastQueue);
         }
 
-        private Task Start(string room, bool hidden, bool create, bool exact) {
+        private Task Start(string room, bool hidden, bool create, bool exact,string queue=null,int? capacity=null) {
             if (Busy || destroyed) return Task.CompletedTask;
             string normalized;
             try {
@@ -119,17 +134,17 @@ namespace PhotonVR.V3 {
             busy = true;
             var ctSource = new CancellationTokenSource();
             operation = ctSource;
-            connection = ConnectCoreAsync(normalized,hidden,create,ctSource);
+            connection = ConnectCoreAsync(normalized,hidden,create,queue,capacity,ctSource);
             return connection;
         }
 
-        private async Task ConnectCoreAsync(string room,bool hidden,bool create,CancellationTokenSource ctSource) {
+        private async Task ConnectCoreAsync(string room,bool hidden,bool create,string queue,int? capacity,CancellationTokenSource ctSource) {
             try {
                 if (!await EnsureIdentityAsync(ctSource.Token)) return;
                 ctSource.Token.ThrowIfCancellationRequested();
                 if (Session.Runner) await Session.LeaveAsync();
                 ctSource.Token.ThrowIfCancellationRequested();
-                await Session.JoinAsync(identity,room,GameMode.Shared,hidden,create,ctSource.Token);
+                await Session.JoinAsync(identity,room,GameMode.Shared,hidden,create,ctSource.Token,queue,capacity);
                 SetState(Session.CurrentStatus);
             } catch (OperationCanceledException) { SetState("Connection canceled or timed out."); }
             catch (Exception error) { SetState(error.Message); }

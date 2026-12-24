@@ -34,6 +34,9 @@ namespace PhotonVR.V3 {
             if (Busy || Connected) throw new InvalidOperationException("Leave the room before changing capacity.");
             maxPlayers = RoomPolicy.ValidatePlayerCount(count);
         }
+        public string QueueName => Connected ? activeQueue : null;
+        private string activeQueue;
+        public string LastQueue { get; private set; }
         public string LastRoom { get; private set; }
         public string LastRegion { get; private set; }
         public bool LastRoomHidden { get; private set; }
@@ -87,13 +90,16 @@ namespace PhotonVR.V3 {
 
         public Task JoinAsync(PlayFabSession identity, string room, GameMode mode = GameMode.Shared,
                               bool privateRoom = false, bool? createIfMissing = null,
-                              CancellationToken cancellationToken = default) {
+                              CancellationToken cancellationToken = default, string queue = null, int? capacityOverride = null) {
             if (destroyed || lifetime == null) throw new InvalidOperationException("Network session is unavailable.");
             if (Busy || Connected) throw new InvalidOperationException("Leave the current session first.");
             if (identity == null) throw new ArgumentNullException(nameof(identity));
             if (mode != GameMode.Shared && mode != GameMode.Host && mode != GameMode.Client)
                 throw new ArgumentException("Use Shared, Host or Client mode.");
             string name = RoomPolicy.NormalizeSession(room, privateRoom);
+            string queueId=queue==null?null:RoomPolicy.NormalizeQueue(queue);
+            if(queueId!=null&&privateRoom)throw new ArgumentException("Queues are public matchmaking pools.");
+            int? requestedCapacity=RoomPolicy.ToFusionCapacity(capacityOverride??maxPlayers);
             ValidateConfiguration();
             bool create = RoomPolicy.CreateIfMissing(mode == GameMode.Shared, createIfMissing);
             if (mode == GameMode.Host) {
@@ -103,12 +109,12 @@ namespace PhotonVR.V3 {
             joining = true;
             joinCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, cancellationToken);
             joinCancellation.CancelAfter(TimeSpan.FromSeconds(Mathf.Clamp(connectTimeoutSeconds, 15, 120)));
-            pendingJoin = JoinCoreAsync(identity, name, mode, privateRoom, create, joinCancellation);
+            pendingJoin = JoinCoreAsync(identity, name, mode, privateRoom, create, queueId, requestedCapacity, joinCancellation);
             return pendingJoin;
         }
 
         private async Task JoinCoreAsync(PlayFabSession identity, string name, GameMode mode,
-                                         bool hidden, bool create, CancellationTokenSource operation) {
+                                         bool hidden, bool create, string queueId, int? requestedCapacity, CancellationTokenSource operation) {
             var ct = operation.Token;
             try {
                 // A runner is single-use. Dispose any stopped runner before creating a new peer.
@@ -146,9 +152,10 @@ namespace PhotonVR.V3 {
                 ValidateConfiguration();
                 var scene = new NetworkSceneInfo();
                 scene.AddSceneRef(SceneRef.FromIndex(SceneManager.GetActiveScene().buildIndex),LoadSceneMode.Single);
-                Report("Connecting");
+                Report(queueId==null?"Connecting":"Matchmaking: "+queueId);
                 var result = await runner.StartGame(new StartGameArgs {
-                    GameMode = mode, SessionName = name, PlayerCount = RoomPolicy.ToFusionCapacity(maxPlayers),
+                    GameMode = mode, SessionName = name, PlayerCount = requestedCapacity,
+                    CustomLobbyName = queueId==null?null:RoomPolicy.QueueLobby(queueId),
                     IsVisible = !hidden, IsOpen = true, EnableClientSessionCreation = create,
                     Scene = scene, SceneManager = manager, AuthValues = auth, StartGameCancellationToken = ct
                 });
@@ -156,6 +163,7 @@ namespace PhotonVR.V3 {
                 if (!result.Ok || !runner || !runner.IsRunning)
                     throw new InvalidOperationException("Fusion connection failed: " + result.ShutdownReason);
                 wasConnected = true;
+                activeQueue=queueId;LastQueue=queueId;
                 LastRoom = runner.SessionInfo.Name;
                 LastRegion = runner.SessionInfo.Region;
                 LastRoomHidden = !runner.SessionInfo.IsVisible;
@@ -196,6 +204,7 @@ namespace PhotonVR.V3 {
 
         public void ForgetLastRoom() {
             LastRoom = null;
+            LastQueue=null;
             LastRegion = null;
             LastRoomHidden = false;
         }
@@ -203,6 +212,7 @@ namespace PhotonVR.V3 {
         private async Task StopRunnerAsync() {
             var runner = Runner;
             Runner = null;
+            activeQueue=null;
             wasConnected = false;
             VoiceAvailable = false;
             players.Clear();

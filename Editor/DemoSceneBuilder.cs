@@ -31,6 +31,7 @@ namespace PhotonVR.V3.Editor {
             settings.FindProperty("maxPlayers").intValue=2;
             settings.ApplyModifiedPropertiesWithoutUndo();
             var panel=session.gameObject.AddComponent<DemoRoomPanel>();panel.Bind(driver);
+            NetworkTriggerEditor.CreateDemo();
             var marker=new GameObject("Multiplayer Lab Guide");marker.transform.position=new Vector3(0,2.6f,1);
             var text=marker.AddComponent<TextMesh>();text.text="PHOTON VR V3\nMULTIPLAYER LAB";text.anchor=TextAnchor.MiddleCenter;
             text.alignment=TextAlignment.Center;text.fontSize=52;text.characterSize=.06f;

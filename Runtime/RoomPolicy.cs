@@ -42,6 +42,15 @@ namespace PhotonVR.V3 {
                 throw new ArgumentException("Guest profile uses letters, digits, '-' or '_'.");
             return profile;
         }
+        public static string NormalizeQueue(string input) {
+            if(string.IsNullOrWhiteSpace(input))throw new ArgumentException("Enter a queue ID.");
+            string id=input.Trim().ToLowerInvariant();
+            if(id.Length>24)throw new ArgumentException("Queue IDs must be 1-24 characters.");
+            foreach(char c in id)if(!(c>='a'&&c<='z')&&!(c>='0'&&c<='9')&&c!='-'&&c!='_')
+                throw new ArgumentException("Queue IDs use letters, digits, '-' or '_'.");
+            return id;
+        }
+        public static string QueueLobby(string id)=>"pv3-"+NormalizeQueue(id);
         public static bool CreateIfMissing(bool shared, bool? requested) => requested ?? shared;
         public static bool SameRegion(string previous, string configured) =>
             !string.IsNullOrWhiteSpace(previous) && !string.IsNullOrWhiteSpace(configured) &&

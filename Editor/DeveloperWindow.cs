@@ -5,7 +5,7 @@ namespace PhotonVR.V3.Editor {
     public sealed class DeveloperWindow : EditorWindow {
         private static readonly string[] Pages = {"Overview","Rooms","Identity & Voice","Diagnostics","Events"};
         private int page, capacity;
-        private string roomCode = "";
+        private string roomCode = "",queueId="casual";
         private NetworkSession session;
         private SessionController controller;
         private DeveloperTools tools;
@@ -48,6 +48,7 @@ namespace PhotonVR.V3.Editor {
                         EditorGUILayout.LabelField("Connection",session.Connected?"Connected":"Offline");
                         EditorGUILayout.LabelField("Room",session.Connected?session.RoomName:"—");
                         EditorGUILayout.LabelField("Region",session.Connected?session.Region:"—");
+                        EditorGUILayout.LabelField("Queue",session.QueueName??"Default / none");
                         EditorGUILayout.LabelField("Players",session.Connected?$"{session.PlayerCount} / {session.Capacity}":"—");
                         EditorGUILayout.LabelField("Local frame rate",Time.unscaledDeltaTime>0?$"{1f/Time.unscaledDeltaTime:0} FPS":"—");
                         break;
@@ -60,6 +61,10 @@ namespace PhotonVR.V3.Editor {
                         using(new EditorGUI.DisabledScope(!tools.CanConnect)) {
                             roomCode=EditorGUILayout.TextField("Hidden room code",roomCode);
                             if(GUILayout.Button("Public • join or create")) _=tools.PublicRoom();
+                            queueId=EditorGUILayout.TextField("Queue ID",queueId);
+                            if(GUILayout.Button("Queue • join or create")) _=tools.QueueRoom(queueId,capacity,true);
+                            if(GUILayout.Button("Queue • join only")) _=tools.QueueRoom(queueId,capacity,false);
+                            if(controller.HasDefaultQueue&&GUILayout.Button("Join default queue profile")) _=controller.JoinDefaultQueueAsync();
                             if(GUILayout.Button("Code • join or create")) _=tools.CodeRoom(roomCode,false);
                             if(GUILayout.Button("Code • join only")) _=tools.CodeRoom(roomCode,true);
                             if(GUILayout.Button("Rejoin previous room")) _=tools.Rejoin();

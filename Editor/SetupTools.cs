@@ -91,6 +91,7 @@ namespace PhotonVR.V3.Editor {
                 config.FindProperty("enableVoice").boolValue=false;
                 config.ApplyModifiedPropertiesWithoutUndo();
                 var controller=session.AddComponent<SessionController>();
+                PhotonVRProjectSettings.instance.Apply(session.GetComponent<NetworkSession>(),controller);
                 var debugTerminal=session.AddComponent<OSTerminal>();
                 var debugConfig=new SerializedObject(debugTerminal);
                 debugConfig.FindProperty("session").objectReferenceValue=session.GetComponent<NetworkSession>();
