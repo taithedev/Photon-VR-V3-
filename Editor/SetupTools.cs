@@ -141,6 +141,7 @@ namespace PhotonVR.V3.Editor {
     [CustomEditor(typeof(EasyNetwork))]
     public sealed class EasyNetworkInspector:UnityEditor.Editor {
         public override void OnInspectorGUI(){
+            PhotonVRBranding.Header("EasyNetwork","Easy Network","Prepare synchronized object and child transforms");
             DrawDefaultInspector();
             if(GUILayout.Button("Prepare hierarchy")){
                 var c=(EasyNetwork)target;Undo.RecordObject(c,"Prepare hierarchy");

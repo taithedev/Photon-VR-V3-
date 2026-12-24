@@ -14,7 +14,7 @@ namespace PhotonVR.V3.Editor {
             rig=Object.FindObjectOfType<LocalVRRig>();
         }
         private void OnGUI(){
-            EditorGUILayout.LabelField("PHOTON VR V3  /  SETUP STUDIO",EditorStyles.boldLabel);
+            PhotonVRBranding.Header("Logo","Setup Studio","Step-by-step Fusion and VR rig setup");
             EditorGUILayout.HelpBox("Fusion 2.1 + Realtime 5. PUN-like avatar hierarchy, not a PUN SDK replacement. Back up and rebuild the Fusion prefab table after an upgrade.",MessageType.Info);
             scroll=EditorGUILayout.BeginScrollView(scroll);
             try{

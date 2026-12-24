@@ -99,7 +99,7 @@ References: [Fusion VR Shared sample](https://doc.photonengine.com/fusion/v2/tec
 In Unity **Window > Package Manager > + > Add package from git URL**, install:
 
 ```text
-https://github.com/taithedev/Photon-VR-V3-.git#v0.6.0-preview.1
+https://github.com/taithedev/Photon-VR-V3-.git#v0.7.0-preview.1
 ```
 
 Use only one installation method. If you already imported the .unitypackage into Assets/PhotonVRV3, back up your project and any edited scripts; remove or migrate only the old package scripts before switching to Git. Preserve Assets/PhotonVRV3Generated, your own scenes, prefabs, settings and other SDKs. Do not install a second copy alongside the imported one.
@@ -117,3 +117,19 @@ Fresh NetworkSession, Project Settings, Room Queue assets and generated demo sce
 Always install the same Photon VR V3 and compatible Fusion versions on your developer clients. After every update, verify assembly weaving, prefab table and two-client matchmaking before a build. If an update causes incompatibility, disable automatic Git updates and use official Git URL pinned to the last working tag; restore your backed-up project settings/scenes if needed. No automatic rollback of user scenes occurs.
 
 [Unity Git package update documentation](https://docs.unity3d.com/2022.3/Documentation/Manual/upm-git.html) · [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
+
+
+## 10. Inspector identity and project health (0.7 preview)
+
+Photon VR V3 ships 21 original editor-only PNG icons (one package mark and 20 component icons) linked to the existing MonoScript asset metadata. The original widget mark is a community package identity, not the official Photon Engine trademark. No third-party SDK art is redistributed. To display a logo you are authorized to use, select its Texture2D under Edit > Project Settings > Photon VR V3 > Optional authorized SDK logo; this adds it to editor headers without copying it into the distributed package.
+
+- The session inspector groups prefab, connection and diagnostic settings and shows actual status, room, region, queue, occupancy and Voice availability during Play Mode. Capacity can be set explicitly to 10.
+- SessionController exposes Play Mode sign-in, public/default queue, rejoin, cancel and leave actions.
+- LocalVRRig can bind uniquely named Head, Body, LeftHand and RightHand children to **empty** references only. Ambiguous or missing anchors are left for manual assignment.
+- All 20 inspectors preserve serialized data and include appropriate guidance; NetworkTrigger and EasyNetwork retain their original controls.
+- Verify Component Icons under Tools > Photon VR V3 reports imported script icons. For Assets installs, it can explicitly repair only missing Photon VR package script icons using Unity MonoImporter. Git packages ship icon metadata; never change the package cache.
+- Tools > Photon VR V3 > Project Health or Toolkit > Diagnostics runs a read-only dependency/scene/rig preflight. If Unity already fails compilation (for example duplicate Photon.Realtime types), this editor tool may not load; fix the SDK first.
+
+**Clean installation order:** Fusion 2.1.x first (includes matching Realtime 5), optional matching Fusion Voice addon through Fusion Hub, then Photon VR V3. Do NOT import PUN 2 or a second legacy Realtime package; Voice for PUN is not the Fusion Voice addon. Photon VR V3 is not the Fusion SDK itself. The public package does not redistribute Photon binaries. [Unity MonoImporter icons](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/MonoImporter.SetIcon.html).
+
+Icons and their stable GUID references were verified in the package archive; all 107 offline runtime/updater tests remain passing. The icon gallery is artwork, not a captured Unity screenshot. Actual Unity inspector rendering and SDK import still need validation.

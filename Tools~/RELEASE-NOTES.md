@@ -1,6 +1,6 @@
-## 0.6.0 preview — Automatic updates & 10-player rooms
-- Editor checks official GitHub releases on startup and every four editor hours, with manual check, Stable/Preview channel, update status, and independently configurable checks/downloads/automatic Git installs.
-- Validates version ordering, published tag and exact commit, package metadata, and direct official Git source; pins the verified commit with Unity Package Manager when the editor is idle and scenes are saved.
-- Assets imports stage checksum-verified .unitypackage downloads for explicit Unity import review; local or forked package sources are never silently overwritten.
-- New sessions, room queue assets, project defaults and generated demo all use 10 players; existing serialized scenes are not overwritten.
-- 107 offline room/rig/queue/trigger/updater checks against SDK and editor/HTTP/UPM test doubles. Actual Unity Editor update/install, real Photon multiplayer, headset and native rendering remain unverified.
+## 0.7.0 preview — Inspector identity
+- 21 original editor-only component/logo icons, 20 linked MonoScript icons and custom inspectors; branded Project Settings, Toolkit, setup, developer view, and trigger/EasyNetwork controls.
+- Grouped NetworkSession settings and live diagnostics, SessionController test actions, queue testing, empty-only rig anchor binding, optional authorized SDK header logo, icon verification/Assets-only repair and read-only project health report.
+- Independent community package artwork; no Photon SDK binaries or official marks are redistributed.
+- Preserves automatic updater, 10-player default, demo scene generator, queue matchmaking, VR rig, network triggers and optional Dear ImGui.
+- 107 offline runtime/updater checks passed, 21 PNGs and 20 icon/inspector bindings verified. Unity import, inspector rendering, icon importer behavior and real multiplayer remain untested.

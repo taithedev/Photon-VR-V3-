@@ -45,6 +45,7 @@ namespace PhotonVR.V3.Editor {
             return Configure(go);
         }
         public override void OnInspectorGUI(){
+            PhotonVRBranding.Header("NetworkTrigger","Network Trigger","Authority-controlled toggle, pulse or one-shot");
             DrawDefaultInspector();
             var trigger=(NetworkTrigger)target;
             EditorGUILayout.HelpBox("Only attached controllers can request state changes; authority validates registered avatar proximity and cooldown. State persists for late joiners. Shared mode is not a trusted server.",MessageType.Info);

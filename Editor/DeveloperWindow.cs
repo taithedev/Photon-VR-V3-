@@ -30,7 +30,7 @@ namespace PhotonVR.V3.Editor {
             Repaint();
         }
         private void OnGUI() {
-            EditorGUILayout.LabelField("PHOTON VR / DEVELOPER STUDIO",EditorStyles.boldLabel);
+            PhotonVRBranding.Header("Logo","Developer Studio","Live Play Mode networking and room diagnostics");
             EditorGUILayout.LabelField("Play Mode tools • Local developer diagnostics",EditorStyles.miniLabel);
             page=GUILayout.Toolbar(page,Pages);
             if (!EditorApplication.isPlaying) {

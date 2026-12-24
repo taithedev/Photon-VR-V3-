@@ -19,7 +19,7 @@ namespace PhotonVR.V3.Editor {
             profiles=AssetDatabase.FindAssets("t:RoomQueueProfile").Select(g=>AssetDatabase.LoadAssetAtPath<RoomQueueProfile>(AssetDatabase.GUIDToAssetPath(g))).Where(p=>p).ToArray();
         }
         private void OnGUI(){
-            EditorGUILayout.LabelField("PHOTON VR V3 / PROJECT TOOLKIT",EditorStyles.boldLabel);
+            PhotonVRBranding.Header("Logo","Project Toolkit","Setup • queues • triggers • assets • diagnostics • updates");
             tab=GUILayout.Toolbar(tab,Tabs);
             scroll=EditorGUILayout.BeginScrollView(scroll);
             try{
@@ -62,9 +62,11 @@ namespace PhotonVR.V3.Editor {
                             else EditorUtility.DisplayDialog("Photon VR","Generate starter assets or demo first.","OK");
                         }
                         if(GUILayout.Button("Queue assets")){tab=1;Refresh();}
+                        if(GUILayout.Button("Verify component icons"))PhotonVRBranding.VerifyIcons();
                         if(GUILayout.Button("Open Unity Package Manager"))EditorApplication.ExecuteMenuItem("Window/Package Manager");
                         break;
                     case 4:
+                        if(GUILayout.Button("Project health report"))PhotonVRDiagnostics.Open();
                         if(GUILayout.Button("Validate scene setup"))SetupTools.ValidateScene();
                         if(GUILayout.Button("Developer Dashboard"))DeveloperWindow.Open();
                         if(GUILayout.Button("Fusion documentation"))Application.OpenURL("https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/matchmaking");

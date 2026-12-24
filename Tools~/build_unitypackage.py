@@ -13,6 +13,8 @@ DEST = "Assets/PhotonVRV3"
 ROOT_GUID = "f309619cf96d4f36b93e8ba9b7582f67"
 
 def build(output):
+    from verify_branding import verify_branding
+    verify_branding()
     assets = {}
     root_meta = (
         "fileFormatVersion: 2\nguid: " + ROOT_GUID +

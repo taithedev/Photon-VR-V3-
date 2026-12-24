@@ -14,6 +14,8 @@ namespace PhotonVR.V3.Editor {
         [SerializeField] private bool automaticGitUpdates=true;
         [SerializeField] private bool automaticArchiveDownloads=true;
         [SerializeField] private bool includePreviewUpdates=true;
+        [SerializeField] private Texture2D authorizedLogo;
+        public Texture2D AuthorizedLogo=>authorizedLogo;
         public bool AutomaticUpdateChecks=>automaticUpdateChecks;
         public bool AutomaticGitUpdates=>automaticGitUpdates;
         public bool AutomaticArchiveDownloads=>automaticArchiveDownloads;
@@ -47,13 +49,14 @@ namespace PhotonVR.V3.Editor {
             };
         }
         public static void Draw(){
-            EditorGUILayout.LabelField("PHOTON VR V3 / PROJECT DEFAULTS",EditorStyles.boldLabel);
+            PhotonVRBranding.Header("Logo","Project Defaults","Project-level configuration and update preferences");
             EditorGUILayout.HelpBox("Saved in this project's ProjectSettings folder. Defaults apply to new starter sessions. Existing sessions change only when explicitly applied. Keep SDK App IDs in Fusion Realtime Settings; no secret keys here.",MessageType.Info);
             var settings=instance;
             settings.hideFlags &= ~HideFlags.NotEditable;
             var so=new SerializedObject(settings);so.Update();
             foreach(var path in new[]{"playFabTitleId","defaultCapacity","connectTimeout","enableDevelopmentGuest","enableVoice","persistSession","defaultQueue","automaticUpdateChecks","automaticGitUpdates","automaticArchiveDownloads","includePreviewUpdates"})
                 EditorGUILayout.PropertyField(so.FindProperty(path),true);
+            PhotonVRBranding.Field(so,"authorizedLogo","Optional authorized SDK logo (editor only)");
             if(so.ApplyModifiedProperties())settings.SaveSettings();
             var selected=Selection.activeGameObject?Selection.activeGameObject.GetComponent<NetworkSession>():null;
             var controller=selected?selected.GetComponent<SessionController>():null;
