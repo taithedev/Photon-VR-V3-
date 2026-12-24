@@ -7,7 +7,7 @@
 Networking, spatial voice, player customization and interactive worlds.<br>
 One modular package. Your game, your rules.
 
-![Version](https://img.shields.io/badge/version-0.5.0--preview.1-8B5CF6?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.6.0--preview.1-8B5CF6?style=flat-square)
 ![Unity](https://img.shields.io/badge/Unity-2022.3%20LTS-171717?style=flat-square&logo=unity)
 ![Fusion](https://img.shields.io/badge/Photon-Fusion%202-2563EB?style=flat-square)
 ![Voice](https://img.shields.io/badge/Photon-Voice%202-0891B2?style=flat-square)
@@ -23,7 +23,7 @@ One modular package. Your game, your rules.
 ---
 
 > [!IMPORTANT]
-> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (81 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
+> **Developer preview.** The package contains source implementations and editor tooling, but has not been compiled or tested in Unity or on a VR headset. The room lifecycle was compiled and tested against deterministic Unity/Fusion-compatible test doubles (107 checks). Real SDK import, weaving, live authentication and headset multiplayer remain unverified.
 
 ## ✦ What's inside
 
@@ -307,3 +307,7 @@ Open **Tools > Photon VR V3 > Setup Wizard** or **Create Multiplayer Demo Scene*
 ## Project toolkit, queues & triggers
 
 **Edit > Project Settings > Photon VR V3**, **Window > Photon VR V3 > Toolkit**, and **GameObject > Photon VR V3 > Network Trigger**. Create custom Room Queue assets from the Project window. [Detailed setup and test guide](SETUP.md#8-project-settings-matchmaking-queues-and-network-triggers-05-preview).
+
+## Automatic updates
+
+Install the official Git package through Unity Package Manager to enable automatic editor updates to validated release commits. Imported Unity packages are automatically downloaded and verified, then reviewed manually to protect local edits. New rooms, queues and generated demos default to **10 players**. Open **Project Settings > Photon VR V3** or **Toolkit > Updates**. [Updater and capacity guide](SETUP.md#9-automatic-package-updates-and-10-player-defaults-06-preview).

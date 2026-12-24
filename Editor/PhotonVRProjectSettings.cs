@@ -4,12 +4,20 @@ namespace PhotonVR.V3.Editor {
     [FilePath("ProjectSettings/PhotonVRV3Settings.asset",FilePathAttribute.Location.ProjectFolder)]
     public sealed class PhotonVRProjectSettings:ScriptableSingleton<PhotonVRProjectSettings> {
         [SerializeField] private string playFabTitleId="";
-        [SerializeField,Range(0,RoomPolicy.MaxCapacity)] private int defaultCapacity=10;
+        [SerializeField,Range(0,RoomPolicy.MaxCapacity)] private int defaultCapacity=PhotonVRVersion.DefaultRoomCapacity;
         [SerializeField,Range(15,120)] private int connectTimeout=60;
         [SerializeField] private bool enableDevelopmentGuest=false;
         [SerializeField] private bool enableVoice=false;
         [SerializeField] private bool persistSession=true;
         [SerializeField] private RoomQueueProfile defaultQueue;
+        [SerializeField] private bool automaticUpdateChecks=true;
+        [SerializeField] private bool automaticGitUpdates=true;
+        [SerializeField] private bool automaticArchiveDownloads=true;
+        [SerializeField] private bool includePreviewUpdates=true;
+        public bool AutomaticUpdateChecks=>automaticUpdateChecks;
+        public bool AutomaticGitUpdates=>automaticGitUpdates;
+        public bool AutomaticArchiveDownloads=>automaticArchiveDownloads;
+        public bool IncludePreviewUpdates=>includePreviewUpdates;
         public void SaveSettings()=>Save(true);
 
         public void Apply(NetworkSession session,SessionController controller){
@@ -44,7 +52,7 @@ namespace PhotonVR.V3.Editor {
             var settings=instance;
             settings.hideFlags &= ~HideFlags.NotEditable;
             var so=new SerializedObject(settings);so.Update();
-            foreach(var path in new[]{"playFabTitleId","defaultCapacity","connectTimeout","enableDevelopmentGuest","enableVoice","persistSession","defaultQueue"})
+            foreach(var path in new[]{"playFabTitleId","defaultCapacity","connectTimeout","enableDevelopmentGuest","enableVoice","persistSession","defaultQueue","automaticUpdateChecks","automaticGitUpdates","automaticArchiveDownloads","includePreviewUpdates"})
                 EditorGUILayout.PropertyField(so.FindProperty(path),true);
             if(so.ApplyModifiedProperties())settings.SaveSettings();
             var selected=Selection.activeGameObject?Selection.activeGameObject.GetComponent<NetworkSession>():null;
@@ -53,6 +61,7 @@ namespace PhotonVR.V3.Editor {
                 if(GUILayout.Button("Apply defaults to selected session")&&EditorUtility.DisplayDialog("Photon VR","Apply these project defaults to the selected session?","Apply","Cancel"))settings.Apply(selected,controller);
             }
             if(GUILayout.Button("Open Photon VR Toolkit"))PhotonVRToolkit.Open();
+            EditorGUILayout.Space();PhotonVRPackageUpdater.Draw();
         }
     }
 }

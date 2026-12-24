@@ -1,6 +1,6 @@
-## 0.5.0 preview — Project Toolkit, queues and triggers
-- Dedicated Project Settings page with saved defaults, explicit Undo-aware apply, and five-tab Toolkit (Window, Tools and Project context menu).
-- Create Room Queue assets; isolated Fusion custom lobbies, per-request capacity, join-only, cancel and exact rejoin. Existing public and invite code workflows remain.
-- NetworkTrigger toggle, timed pulse and one-shot, state-authority validation, synchronized state and presentation events, indicator, scene menu and demo test button.
-- Existing PUN-style rig, avatar syncing, multiplayer lab, Setup Wizard, Developer Dashboard and optional Dear ImGui preserved.
-- 81 offline room/rig/queue/trigger checks against SDK test doubles. Actual Unity import, Fusion weaving, Project Settings window, cloud matchmaking, remote replication, XR and native Dear ImGui remain unverified.
+## 0.6.0 preview — Automatic updates & 10-player rooms
+- Editor checks official GitHub releases on startup and every four editor hours, with manual check, Stable/Preview channel, update status, and independently configurable checks/downloads/automatic Git installs.
+- Validates version ordering, published tag and exact commit, package metadata, and direct official Git source; pins the verified commit with Unity Package Manager when the editor is idle and scenes are saved.
+- Assets imports stage checksum-verified .unitypackage downloads for explicit Unity import review; local or forked package sources are never silently overwritten.
+- New sessions, room queue assets, project defaults and generated demo all use 10 players; existing serialized scenes are not overwritten.
+- 107 offline room/rig/queue/trigger/updater checks against SDK and editor/HTTP/UPM test doubles. Actual Unity Editor update/install, real Photon multiplayer, headset and native rendering remain unverified.

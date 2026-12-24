@@ -6,12 +6,12 @@ namespace PhotonVR.V3 {
         [SerializeField] private DemoRigDriver rig;
         private NetworkSession session;
         private SessionController controller;
-        private string code="DEMO",label="Player",capacity="2",guestProfile="default",queueId="casual";
+        private string code="DEMO",label="Player",capacity="10",guestProfile="default",queueId="casual";
         private string output="Configure Fusion and PlayFab first.";
         private Vector2 scroll;
         public static bool EditingText {get;private set;}
         public void Bind(DemoRigDriver driver){rig=driver;}
-        private void Awake(){session=GetComponent<NetworkSession>();controller=GetComponent<SessionController>();guestProfile=controller.DevelopmentGuestProfile;}
+        private void Awake(){session=GetComponent<NetworkSession>();controller=GetComponent<SessionController>();guestProfile=controller.DevelopmentGuestProfile;capacity=session.ConfiguredCapacity.ToString();}
         private void OnDisable(){EditingText=false;}
         private void JoinQueue(bool create){
             if(!int.TryParse(capacity,out int count)){output="Enter a valid capacity 0–255.";return;}

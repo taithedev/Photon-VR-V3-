@@ -73,8 +73,8 @@ namespace UnityEngine {
 namespace UnityEngine.Events {public class UnityEvent {public event System.Action Listeners;public void Invoke()=>Listeners?.Invoke();public void AddListener(System.Action a)=>Listeners+=a;}}
 namespace UnityEngine.SceneManagement {
     public enum LoadSceneMode{Single}
-    public struct Scene {public int buildIndex;}
-    public static class SceneManager{public static int BuildIndex=0; public static Scene GetActiveScene()=>new Scene{buildIndex=BuildIndex};}
+    public struct Scene {public int buildIndex;public bool isDirty;}
+    public static class SceneManager{public static int BuildIndex=0; public static bool Dirty; public static int sceneCount=>1;public static Scene GetSceneAt(int i)=>new Scene{buildIndex=BuildIndex,isDirty=Dirty};public static Scene GetActiveScene()=>GetSceneAt(0);}
 }
 namespace Fusion.Photon.Realtime {
     public class PhotonAppSettings : UnityEngine.Object {

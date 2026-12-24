@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEngine;
 namespace PhotonVR.V3.Editor {
     public sealed class PhotonVRToolkit:EditorWindow {
-        private static readonly string[] Tabs={"Setup","Queues","Triggers","Assets","Diagnostics"};
+        private static readonly string[] Tabs={"Setup","Queues","Triggers","Assets","Diagnostics","Updates"};
         private int tab;
         private Vector2 scroll;
         private RoomQueueProfile[] profiles=System.Array.Empty<RoomQueueProfile>();
@@ -69,6 +69,7 @@ namespace PhotonVR.V3.Editor {
                         if(GUILayout.Button("Developer Dashboard"))DeveloperWindow.Open();
                         if(GUILayout.Button("Fusion documentation"))Application.OpenURL("https://doc.photonengine.com/fusion/v2/manual/connection-and-matchmaking/matchmaking");
                         break;
+                    case 5:PhotonVRPackageUpdater.Draw();break;
                 }
             }finally{EditorGUILayout.EndScrollView();}
         }

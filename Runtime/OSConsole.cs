@@ -25,7 +25,7 @@ namespace PhotonVR.V3 {
             Register("public",_=>Connect(null,false,false));
             Register("queue",a=>{
                 if(a.Length<2||a.Length>3||!controller){output="QUEUE <ID> [CAPACITY]";return;}
-                int count=0;if(a.Length==3&&!int.TryParse(a[2],out count)){output="Invalid capacity";return;}
+                int count=PhotonVRVersion.DefaultRoomCapacity;if(a.Length==3&&!int.TryParse(a[2],out count)){output="Invalid capacity";return;}
                 _=controller.JoinQueueAsync(a[1],count,true);
             });
             Register("findqueue",a=>{

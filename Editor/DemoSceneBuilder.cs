@@ -28,7 +28,6 @@ namespace PhotonVR.V3.Editor {
             // Keep the persistent session alive if Fusion reloads the active scene.
             var settings=new SerializedObject(session);
             settings.FindProperty("persistAcrossScenes").boolValue=true;
-            settings.FindProperty("maxPlayers").intValue=2;
             settings.ApplyModifiedPropertiesWithoutUndo();
             var panel=session.gameObject.AddComponent<DemoRoomPanel>();panel.Bind(driver);
             NetworkTriggerEditor.CreateDemo();

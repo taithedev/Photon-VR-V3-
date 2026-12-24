@@ -14,7 +14,7 @@ namespace PhotonVR.V3 {
         [SerializeField] private string fusionAppId, voiceAppId;
         [SerializeField] private bool enableVoice = false;
         [SerializeField] private bool persistAcrossScenes = true;
-        [SerializeField, Range(0,RoomPolicy.MaxCapacity)] private int maxPlayers = 10;
+        [SerializeField, Range(0,RoomPolicy.MaxCapacity)] private int maxPlayers = PhotonVRVersion.DefaultRoomCapacity;
         [SerializeField, Range(15,120)] private int connectTimeoutSeconds = 60;
         [SerializeField] private Transform spawnPoint;
 

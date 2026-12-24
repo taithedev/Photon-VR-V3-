@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable><NoWarn>CS0649;CS0414</NoWarn>
+    <Nullable>disable</Nullable><NoWarn>CS0649;CS0414;CS0067</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Runtime/PhotonVRVersion.cs" Link="PhotonVRVersion.cs" />
+    <Compile Include="../../Editor/PhotonVRPackageUpdater.cs" Link="PhotonVRPackageUpdater.cs" />
+    <Compile Include="../../Editor/PackageUpdatePolicy.cs" Link="PackageUpdatePolicy.cs" />
     <Compile Include="../../Runtime/RoomQueueProfile.cs" Link="RoomQueueProfile.cs" />
     <Compile Include="../../Runtime/NetworkTriggerPolicy.cs" Link="NetworkTriggerPolicy.cs" />
     <Compile Include="../../Runtime/NetworkTrigger.cs" Link="NetworkTrigger.cs" />

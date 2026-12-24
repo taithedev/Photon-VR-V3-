@@ -90,7 +90,7 @@ namespace PhotonVR.V3 {
         public Task JoinPublicAsync() => Start(null, false, true, false);
 
         // Named public matchmaking pools, using Fusion custom lobbies. Join-only does not create.
-        public Task JoinQueueAsync(string queue,int capacity=0,bool createIfMissing=true) {
+        public Task JoinQueueAsync(string queue,int capacity=PhotonVRVersion.DefaultRoomCapacity,bool createIfMissing=true) {
             if(Busy||destroyed)return Task.CompletedTask;
             try{queue=RoomPolicy.NormalizeQueue(queue);RoomPolicy.ValidatePlayerCount(capacity);}
             catch(Exception e){SetState(e.Message);return Task.CompletedTask;}
